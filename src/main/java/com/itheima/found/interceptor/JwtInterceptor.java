@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * JWT 拦截器：校验 Authorization: Bearer <token>，解析用户写入 UserContext
+ * JWT 拦截器：校验 Authorization: Bearer <token>，解析用户写入 UserContext。
+ * 公开读接口（GET /api/items、GET /api/items/{id}）允许匿名访问，携带有效 token 时仍解析身份。
  */
 @Component
 @RequiredArgsConstructor
@@ -27,17 +28,26 @@ public class JwtInterceptor implements HandlerInterceptor {
             return true;
         }
         String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
+        boolean hasBearer = header != null && header.startsWith("Bearer ");
+
+        // 公开读接口：无 token 或 token 无效均按匿名放行
+        if (isPublicRead(request)) {
+            if (hasBearer) {
+                try {
+                    login(header.substring(7));
+                } catch (JwtException | IllegalArgumentException ignored) {
+                    // 匿名访问
+                }
+            }
+            return true;
+        }
+
+        if (!hasBearer) {
             writeUnauthorized(response);
             return false;
         }
-        String token = header.substring(7);
         try {
-            Claims claims = jwtUtil.parseToken(token);
-            Long userId = Long.valueOf(claims.getSubject());
-            String username = claims.get("username", String.class);
-            String role = claims.get("role", String.class);
-            UserContext.set(new UserContext.LoginUser(userId, username, role));
+            login(header.substring(7));
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             writeUnauthorized(response);
@@ -48,6 +58,25 @@ public class JwtInterceptor implements HandlerInterceptor {
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
         UserContext.clear();
+    }
+
+    private void login(String token) {
+        Claims claims = jwtUtil.parseToken(token);
+        Long userId = Long.valueOf(claims.getSubject());
+        String username = claims.get("username", String.class);
+        String role = claims.get("role", String.class);
+        UserContext.set(new UserContext.LoginUser(userId, username, role));
+    }
+
+    /**
+     * 公开读接口：GET /api/items 与 GET /api/items/{id}
+     */
+    private boolean isPublicRead(HttpServletRequest request) {
+        if (!HttpMethod.GET.matches(request.getMethod())) {
+            return false;
+        }
+        String path = request.getRequestURI();
+        return "/api/items".equals(path) || path.matches("/api/items/\\d+");
     }
 
     private void writeUnauthorized(HttpServletResponse response) throws Exception {
