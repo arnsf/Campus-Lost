@@ -69,6 +69,18 @@ const routes = [
         name: 'admin-items',
         component: () => import('../views/AdminItems.vue'),
         meta: { title: '信息管理', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/items' }
+      },
+      {
+        path: 'categories',
+        name: 'admin-categories',
+        component: () => import('../views/AdminCategories.vue'),
+        meta: { title: '分类管理', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/categories' }
+      },
+      {
+        path: 'stats',
+        name: 'admin-stats',
+        component: () => import('../views/AdminStats.vue'),
+        meta: { title: '数据统计', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/stats' }
       }
     ]
   },

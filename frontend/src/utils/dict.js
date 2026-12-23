@@ -21,7 +21,7 @@ export const USER_ROLE = {
   admin: { label: '管理员', color: 'danger' }
 }
 
-// 与 sql/data.sql 中 category 初始数据保持一致（后端分类接口未实现前作为静态字典）
+// 分类名称兜底字典：正常数据优先使用后端返回的 categoryName，仅在缺失时按 id 回退
 export const CATEGORIES = [
   { id: 1, name: '证件' },
   { id: 2, name: '钥匙' },

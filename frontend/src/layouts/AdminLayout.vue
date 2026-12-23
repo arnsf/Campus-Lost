@@ -33,9 +33,17 @@ function logout() {
         </div>
       </div>
       <el-menu :default-active="activeMenu" router class="menu">
+        <el-menu-item index="/admin/stats">
+          <el-icon><DataAnalysis /></el-icon>
+          <span>数据统计</span>
+        </el-menu-item>
         <el-menu-item index="/admin/items">
           <el-icon><Document /></el-icon>
           <span>信息管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/categories">
+          <el-icon><Menu /></el-icon>
+          <span>分类管理</span>
         </el-menu-item>
       </el-menu>
       <div class="aside-footer">

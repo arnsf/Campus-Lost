@@ -258,7 +258,12 @@ async function removeItem() {
         </div>
       </el-card>
 
-      <CommentSection :comments="item.comments || []" :publisher-id="item.userId" />
+      <CommentSection
+        :item-id="item.id"
+        :comments="item.comments || []"
+        :publisher-id="item.userId"
+        @refresh="() => fetchDetail(true)"
+      />
 
       <ClaimDialog
         v-model="claimDialogVisible"

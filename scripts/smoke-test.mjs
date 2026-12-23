@@ -43,6 +43,29 @@ function check(name, cond, detail) {
 const codeOf = (r) => r.body?.code
 const dataOf = (r) => r.body?.data
 
+// 上传图片：multipart/form-data，字段名 file
+async function uploadRaw(token, buffer, filename, type) {
+  const fd = new FormData()
+  fd.append('file', new Blob([buffer], { type }), filename)
+  const headers = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(BASE + '/api/upload', { method: 'POST', headers, body: fd })
+  let json = null
+  try {
+    json = await res.json()
+  } catch (e) {
+    json = null
+  }
+  return { http: res.status, body: json }
+}
+
+// 直接访问静态图片，判断是否返回了图片内容
+async function fetchStatic(path) {
+  const res = await fetch(BASE + path)
+  const contentType = res.headers.get('content-type') || ''
+  return { ok: res.ok, isImage: res.ok && contentType.startsWith('image/'), contentType }
+}
+
 async function login(username, password) {
   const r = await call('POST', '/api/auth/login', { body: { username, password } })
   return r
@@ -264,6 +287,176 @@ async function main() {
   // 清理本次生成的测试数据（A、C）
   await call('DELETE', `/api/items/${idA}`, { token: tZs })
   await call('DELETE', `/api/items/${idC}`, { token: tZs })
+
+  console.log('\n[8] 分类接口与分类管理')
+  const catPublic = await call('GET', '/api/categories')
+  check('公开分类返回启用分类', codeOf(catPublic) === 200 && dataOf(catPublic)?.length === 6 && dataOf(catPublic).every((c) => c.status === 1))
+  const catAllAnon = await call('GET', '/api/categories/all')
+  check('未登录访问全部分类返回 401', catAllAnon.http === 401 || codeOf(catAllAnon) === 401)
+  const catAllUser = await call('GET', '/api/categories/all', { token: tZs })
+  check('非管理员访问全部分类被拒绝(403)', codeOf(catAllUser) === 403)
+  const catAllAdmin = await call('GET', '/api/categories/all', { token: tAdmin })
+  check('管理员可查看全部分类', codeOf(catAllAdmin) === 200 && dataOf(catAllAdmin)?.length >= 6)
+  const catCreateByUser = await call('POST', '/api/categories', { token: tZs, body: { name: `${TAG} 越权分类` } })
+  check('非管理员新增分类被拒绝(403)', codeOf(catCreateByUser) === 403)
+
+  const catName = `${TAG} 测试分类`
+  const catCreate = await call('POST', '/api/categories', { token: tAdmin, body: { name: catName, sort: 98 } })
+  check('管理员新增分类成功', codeOf(catCreate) === 200 && !!dataOf(catCreate)?.id && dataOf(catCreate)?.status === 1, JSON.stringify(catCreate.body))
+  const newCatId = dataOf(catCreate)?.id
+  const catDup = await call('POST', '/api/categories', { token: tAdmin, body: { name: catName } })
+  check('分类名称重复被拒绝(400)', codeOf(catDup) === 400, JSON.stringify(catDup.body))
+  const catEmpty = await call('POST', '/api/categories', { token: tAdmin, body: { name: '  ' } })
+  check('分类名称为空被校验拦截(400)', codeOf(catEmpty) === 400)
+  const catPublic2 = await call('GET', '/api/categories')
+  check('新增启用分类出现在公开列表', dataOf(catPublic2)?.some((c) => c.id === newCatId && c.name === catName))
+
+  const catDisable = await call('PUT', `/api/categories/${newCatId}`, { token: tAdmin, body: { name: catName, sort: 7, status: 0 } })
+  check('管理员停用分类成功', codeOf(catDisable) === 200 && dataOf(catDisable)?.status === 0 && dataOf(catDisable)?.sort === 7)
+  const catPublic3 = await call('GET', '/api/categories')
+  check('停用分类不在公开列表', !dataOf(catPublic3)?.some((c) => c.id === newCatId))
+  const catAllAdmin2 = await call('GET', '/api/categories/all', { token: tAdmin })
+  check('全部分类仍包含停用分类', dataOf(catAllAdmin2)?.some((c) => c.id === newCatId && c.status === 0))
+
+  const catEnable = await call('PUT', `/api/categories/${newCatId}`, { token: tAdmin, body: { name: catName, status: 1 } })
+  check('管理员重新启用分类且排序保持', codeOf(catEnable) === 200 && dataOf(catEnable)?.status === 1 && dataOf(catEnable)?.sort === 7)
+
+  const itemInCat = await call('POST', '/api/items', {
+    token: tZs,
+    body: { type: 1, title: `${TAG} 分类占用测试`, categoryId: newCatId, location: '测试地点' }
+  })
+  const itemInCatId = dataOf(itemInCat)?.id
+  check('使用新分类发布信息成功', codeOf(itemInCat) === 200 && !!itemInCatId)
+  const catDelUsed = await call('DELETE', `/api/categories/${newCatId}`, { token: tAdmin })
+  check('分类下存在信息时不可删除(400)', codeOf(catDelUsed) === 400, JSON.stringify(catDelUsed.body))
+  await call('DELETE', `/api/items/${itemInCatId}`, { token: tZs })
+  const catDel = await call('DELETE', `/api/categories/${newCatId}`, { token: tAdmin })
+  check('管理员删除空分类成功', codeOf(catDel) === 200)
+  const catPublic4 = await call('GET', '/api/categories')
+  check('删除后公开分类恢复 6 个', dataOf(catPublic4)?.length === 6 && !dataOf(catPublic4)?.some((c) => c.id === newCatId))
+
+  console.log('\n[9] 图片上传与信息关联')
+  const PNG_BUFFER = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
+  const upAnon = await uploadRaw(null, PNG_BUFFER, 'a.png', 'image/png')
+  check('未登录上传返回 401', upAnon.http === 401 || codeOf(upAnon) === 401)
+  const upBadExt = await uploadRaw(tZs, Buffer.from('hello'), 'a.txt', 'text/plain')
+  check('非图片扩展名被拒绝(400)', codeOf(upBadExt) === 400, JSON.stringify(upBadExt.body))
+  const upFake = await uploadRaw(tZs, Buffer.from('not image'), 'fake.png', 'text/plain')
+  check('伪造 content-type 被拒绝(400)', codeOf(upFake) === 400, JSON.stringify(upFake.body))
+  const upOk = await uploadRaw(tZs, PNG_BUFFER, 'test.png', 'image/png')
+  check('上传 png 成功并返回 /upload/ 路径', codeOf(upOk) === 200 && /^\/upload\/\d{4}\/\d{2}\/[0-9a-f]+\.png$/.test(dataOf(upOk) || ''), JSON.stringify(upOk.body))
+  const url1 = dataOf(upOk)
+  const static1 = await fetchStatic(url1)
+  check('上传后可通过 /upload/** 访问图片', static1.ok && static1.isImage, JSON.stringify(static1))
+
+  const badImageItem = await call('POST', '/api/items', {
+    token: tZs,
+    body: { type: 1, title: `${TAG} 非法图片路径`, categoryId: 1, location: 'x', imageUrls: ['/etc/passwd'] }
+  })
+  check('非法图片路径被拒绝(400)', codeOf(badImageItem) === 400, JSON.stringify(badImageItem.body))
+  const tooManyImages = await call('POST', '/api/items', {
+    token: tZs,
+    body: { type: 1, title: `${TAG} 图片超限`, categoryId: 1, location: 'x', imageUrls: Array.from({ length: 10 }, () => url1) }
+  })
+  check('超过 9 张图片被拒绝(400)', codeOf(tooManyImages) === 400, JSON.stringify(tooManyImages.body))
+
+  const imgItem = await call('POST', '/api/items', {
+    token: tZs,
+    body: { type: 1, title: `${TAG} 带图物品`, categoryId: 1, location: '图书馆', imageUrls: [url1] }
+  })
+  const imgItemId = dataOf(imgItem)?.id
+  check('带图片发布信息成功', codeOf(imgItem) === 200 && !!imgItemId, JSON.stringify(imgItem.body))
+  const imgDetail1 = await call('GET', `/api/items/${imgItemId}`)
+  check('详情返回已关联图片', dataOf(imgDetail1)?.images?.length === 1 && dataOf(imgDetail1)?.images?.[0] === url1, JSON.stringify(dataOf(imgDetail1)?.images))
+
+  const updClear = await call('PUT', `/api/items/${imgItemId}`, {
+    token: tZs,
+    body: { type: 1, title: `${TAG} 带图物品`, categoryId: 1, location: '图书馆', imageUrls: [] }
+  })
+  check('修改时 imageUrls=[] 清空图片', codeOf(updClear) === 200, JSON.stringify(updClear.body))
+  const imgDetail2 = await call('GET', `/api/items/${imgItemId}`)
+  check('清空后详情 images 为空', dataOf(imgDetail2)?.images?.length === 0)
+  const staticAfterClear = await fetchStatic(url1)
+  check('清空后旧图片文件已清理', !(staticAfterClear.ok && staticAfterClear.isImage), JSON.stringify(staticAfterClear))
+
+  const upOk2 = await uploadRaw(tZs, PNG_BUFFER, 'test2.png', 'image/png')
+  const url2 = dataOf(upOk2)
+  const updReplace = await call('PUT', `/api/items/${imgItemId}`, {
+    token: tZs,
+    body: { type: 1, title: `${TAG} 带图物品`, categoryId: 1, location: '图书馆', imageUrls: [url2] }
+  })
+  check('修改时传新图片整体替换成功', codeOf(updReplace) === 200, JSON.stringify(updReplace.body))
+  const imgDetail3 = await call('GET', `/api/items/${imgItemId}`)
+  check('详情返回替换后的新图片', dataOf(imgDetail3)?.images?.length === 1 && dataOf(imgDetail3)?.images?.[0] === url2)
+  await call('DELETE', `/api/items/${imgItemId}`, { token: tZs })
+  const staticAfterDel = await fetchStatic(url2)
+  check('删除信息后关联图片文件被清理', !(staticAfterDel.ok && staticAfterDel.isImage), JSON.stringify(staticAfterDel))
+
+  console.log('\n[10] 留言发表、回复与删除')
+  const msgItem = await call('POST', '/api/items', {
+    token: tZs,
+    body: { type: 2, title: `${TAG} 留言测试物品`, categoryId: 1, location: '食堂' }
+  })
+  const msgItemId = dataOf(msgItem)?.id
+  check('创建留言测试物品成功', codeOf(msgItem) === 200 && !!msgItemId)
+
+  const cAnon = await call('POST', `/api/items/${msgItemId}/comments`, { body: { content: '未登录留言' } })
+  check('未登录留言返回 401', cAnon.http === 401 || codeOf(cAnon) === 401)
+  const cEmpty = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: '   ' } })
+  check('空留言内容被校验拦截(400)', codeOf(cEmpty) === 400)
+  const cTooLong = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: '字'.repeat(501) } })
+  check('留言超过 500 字被拦截(400)', codeOf(cTooLong) === 400)
+
+  const cTop1 = await call('POST', `/api/items/${msgItemId}/comments`, { token: tZs, body: { content: `${TAG} 发布者留言` } })
+  check('发布者发表留言成功且 isPublisher=true', codeOf(cTop1) === 200 && dataOf(cTop1)?.isPublisher === true && dataOf(cTop1)?.nickname === '张三', JSON.stringify(cTop1.body))
+  const cTop1Id = dataOf(cTop1)?.id
+  const cTop2 = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: `${TAG} 李四留言` } })
+  check('普通用户发表留言成功且 isPublisher=false', codeOf(cTop2) === 200 && dataOf(cTop2)?.isPublisher === false && dataOf(cTop2)?.nickname === '李四', JSON.stringify(cTop2.body))
+  const cTop2Id = dataOf(cTop2)?.id
+  const cReply = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: '@张三 补充回复', parentId: cTop1Id } })
+  check('回复留言成功且 parentId 正确', codeOf(cReply) === 200 && dataOf(cReply)?.parentId === cTop1Id, JSON.stringify(cReply.body))
+  const cReplyId = dataOf(cReply)?.id
+  const cBadParent = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: '回复不存在', parentId: 999999 } })
+  check('回复不存在的留言被拒绝(400)', codeOf(cBadParent) === 400, JSON.stringify(cBadParent.body))
+  const cNoItem = await call('POST', '/api/items/999999/comments', { token: tLs, body: { content: '留言到不存在物品' } })
+  check('对不存在信息留言返回 404', codeOf(cNoItem) === 404)
+
+  const msgDetail = await call('GET', `/api/items/${msgItemId}`)
+  const msgComments = dataOf(msgDetail)?.comments || []
+  check('详情返回全部 3 条留言', msgComments.length === 3, JSON.stringify(msgComments.map((c) => c.content)))
+  check('详情留言回复带 parentId 与发布者标识', msgComments.find((c) => c.id === cReplyId)?.parentId === cTop1Id && msgComments.find((c) => c.id === cReplyId)?.isPublisher === false)
+  check('详情顶层留言带 isPublisher 标识', msgComments.find((c) => c.id === cTop1Id)?.isPublisher === true && msgComments.find((c) => c.id === cTop2Id)?.isPublisher === false)
+
+  const delOtherComment = await call('DELETE', `/api/comments/${cTop2Id}`, { token: tZs })
+  check('非本人非管理员删除留言被拒绝(403)', codeOf(delOtherComment) === 403, JSON.stringify(delOtherComment.body))
+  const delReplyByOwner = await call('DELETE', `/api/comments/${cReplyId}`, { token: tLs })
+  check('留言作者可删除自己的回复', codeOf(delReplyByOwner) === 200)
+
+  const cReply2 = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: '管理员将删除此回复', parentId: cTop1Id } })
+  const cReply2Id = dataOf(cReply2)?.id
+  const delByAdmin = await call('DELETE', `/api/comments/${cReply2Id}`, { token: tAdmin })
+  check('管理员可删除他人留言', codeOf(delByAdmin) === 200)
+  const cReply3 = await call('POST', `/api/items/${msgItemId}/comments`, { token: tLs, body: { content: '顶层删除时连带删除', parentId: cTop1Id } })
+  check('再次回复成功', codeOf(cReply3) === 200)
+  const delTopComment = await call('DELETE', `/api/comments/${cTop1Id}`, { token: tZs })
+  check('本人可删除自己的顶层留言', codeOf(delTopComment) === 200)
+  const msgDetail2 = await call('GET', `/api/items/${msgItemId}`)
+  const restComments = dataOf(msgDetail2)?.comments || []
+  check('删除顶层留言后其回复一并删除', restComments.length === 1 && restComments.every((c) => c.parentId !== cTop1Id), JSON.stringify(restComments))
+  await call('DELETE', `/api/items/${msgItemId}`, { token: tZs })
+
+  console.log('\n[11] 数据统计')
+  const statsAnon = await call('GET', '/api/stats/overview')
+  check('未登录访问统计返回 401', statsAnon.http === 401 || codeOf(statsAnon) === 401)
+  const statsUser = await call('GET', '/api/stats/overview', { token: tZs })
+  check('非管理员访问统计被拒绝(403)', codeOf(statsUser) === 403, JSON.stringify(statsUser.body))
+  const statsAdmin = await call('GET', '/api/stats/overview', { token: tAdmin })
+  const s = dataOf(statsAdmin)
+  check('管理员获取统计概览成功', codeOf(statsAdmin) === 200 && !!s && ['lostCount', 'foundCount', 'claimedCount', 'totalCount', 'successRate'].every((k) => typeof s[k] === 'number'), JSON.stringify(s))
+  check('统计口径：失物数+招领数=总信息数', !!s && s.lostCount + s.foundCount === s.totalCount, JSON.stringify(s))
+  const expectRate = s && s.totalCount > 0 ? Math.round((s.claimedCount * 100 / s.totalCount) * 100) / 100 : 0
+  check('认领成功率在 0~100 且与口径一致', !!s && s.successRate >= 0 && s.successRate <= 100 && Math.abs(s.successRate - expectRate) <= 0.011, JSON.stringify({ successRate: s?.successRate, expectRate }))
 
   console.log(`\n===== 结果: ${pass} 通过, ${fail} 失败 =====`)
   if (fail > 0) {

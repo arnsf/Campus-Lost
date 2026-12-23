@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { createItem, updateItem, getItem } from '../api/item'
 import { getCategories } from '../api/category'
+import { uploadImage } from '../api/upload'
 import { useUserStore } from '../stores/user'
 import { ITEM_TYPE, typeColor, statusLabel, statusColor } from '../utils/dict'
 
@@ -19,6 +20,8 @@ const loading = ref(false)
 const submitting = ref(false)
 const categories = ref([])
 const sourceStatus = ref(null)
+// el-upload 图片列表：编辑时回填 detail.images，新增时由上传结果填充
+const fileList = ref([])
 
 // 与后端 ItemDTO 字段一一对应
 const form = reactive({
@@ -63,11 +66,62 @@ async function loadEditData() {
     form.location = data.location || ''
     form.eventTime = data.eventTime ? String(data.eventTime).replace(' ', 'T').slice(0, 19) : ''
     form.contact = data.contact || ''
+    fileList.value = (data.images || []).map((url, index) => ({
+      name: url.split('/').pop() || `图片${index + 1}`,
+      url,
+      status: 'success',
+      uid: -(index + 1)
+    }))
   } catch (e) {
     router.replace('/my-items')
   } finally {
     loading.value = false
   }
+}
+
+// ---------------- 图片上传（POST /api/upload，最多 9 张，单张 ≤ 5MB） ----------------
+const ALLOWED_IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+
+const hasUploading = computed(() => fileList.value.some((f) => f.status === 'uploading' || f.status === 'ready'))
+
+function beforeUpload(rawFile) {
+  const ext = (rawFile.name.split('.').pop() || '').toLowerCase()
+  if (!ALLOWED_IMAGE_EXT.includes(ext)) {
+    ElMessage.warning('仅支持 jpg / jpeg / png / gif / webp / bmp 格式的图片')
+    return false
+  }
+  if (rawFile.size > MAX_IMAGE_SIZE) {
+    ElMessage.warning('单张图片不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+async function handleUpload(options) {
+  const { file, onSuccess, onError } = options
+  try {
+    const url = await uploadImage(file)
+    onSuccess(url)
+  } catch (e) {
+    onError(e)
+  }
+}
+
+function handleSuccess(url, uploadFile) {
+  // 后端返回 /upload/yyyy/MM/xxx.ext，写入文件对象供提交时收集
+  uploadFile.url = url
+}
+
+function handleExceed() {
+  ElMessage.warning('最多上传 9 张图片')
+}
+
+function collectImageUrls() {
+  return fileList.value
+    .filter((f) => f.status === 'success')
+    .map((f) => f.url || f.response)
+    .filter((url) => typeof url === 'string' && url.startsWith('/upload/'))
 }
 
 onMounted(async () => {
@@ -78,6 +132,10 @@ onMounted(async () => {
 })
 
 async function submit() {
+  if (hasUploading.value) {
+    ElMessage.warning('图片上传中，请稍候提交')
+    return
+  }
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
   submitting.value = true
@@ -89,7 +147,9 @@ async function submit() {
       categoryId: Number(form.categoryId),
       location: form.location.trim(),
       eventTime: form.eventTime || null,
-      contact: form.contact?.trim() || ''
+      contact: form.contact?.trim() || '',
+      // 编辑时传当前完整列表（[] 表示清空图片）；新增时传已上传图片
+      imageUrls: collectImageUrls()
     }
     if (isEdit.value) {
       await updateItem(editingId.value, payload)
@@ -112,6 +172,7 @@ function resetForm() {
   form.description = ''
   form.eventTime = ''
   form.contact = ''
+  fileList.value = []
 }
 </script>
 
@@ -127,14 +188,6 @@ function resetForm() {
           <el-button v-if="isEdit" @click="router.push(`/items/${editingId}`)">返回详情</el-button>
         </div>
       </template>
-
-      <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-        class="tip"
-        title="图片上传接口后端暂未开放，当前发布的信息暂不包含图片"
-      />
 
       <el-alert
         v-if="isEdit && sourceStatus !== 0"
@@ -193,6 +246,28 @@ function resetForm() {
             show-word-limit
             placeholder="请尽量描述物品的颜色、特征、内部物品等，便于识别与认领核验"
           />
+        </el-form-item>
+
+        <el-form-item label="物品图片（选填）">
+          <div class="upload-wrap">
+            <el-upload
+              v-model:file-list="fileList"
+              list-type="picture-card"
+              :limit="9"
+              :http-request="handleUpload"
+              :before-upload="beforeUpload"
+              :on-success="handleSuccess"
+              :on-exceed="handleExceed"
+              accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
+              class="image-uploader"
+            >
+              <div class="upload-trigger">
+                <el-icon><Plus /></el-icon>
+                <span>上传图片</span>
+              </div>
+            </el-upload>
+            <p class="upload-tip">支持 jpg / jpeg / png / gif / webp / bmp，单张不超过 5MB，最多 9 张；修改时删除的图片会在保存后一并清理</p>
+          </div>
         </el-form-item>
 
         <div class="form-actions">
@@ -265,6 +340,37 @@ function resetForm() {
   display: flex;
   gap: 10px;
   margin-top: 6px;
+}
+
+.upload-wrap {
+  width: 100%;
+}
+
+.upload-tip {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8a94a6;
+}
+
+.upload-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #8a94a6;
+}
+
+.upload-trigger .el-icon {
+  font-size: 22px;
+}
+
+.image-uploader :deep(.el-upload--picture-card),
+.image-uploader :deep(.el-upload-list--picture-card .el-upload-list__item) {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
 }
 
 @media (max-width: 760px) {
