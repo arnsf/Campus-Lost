@@ -1,0 +1,28 @@
+package com.itheima.found.vo;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Schema(description = "统计概览视图（供前端 ECharts 使用）")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class StatsVO {
+
+    @Schema(description = "失物数：type=1 且未删除")
+    private long lostCount;
+
+    @Schema(description = "招领数：type=2 且未删除")
+    private long foundCount;
+
+    @Schema(description = "已认领数：status=1 且未删除")
+    private long claimedCount;
+
+    @Schema(description = "总信息数：未删除的全部信息")
+    private long totalCount;
+
+    @Schema(description = "认领成功率（%）：已认领数 / 总信息数 × 100，保留 2 位小数；总数为 0 时为 0.0")
+    private double successRate;
+}

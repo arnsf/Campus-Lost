@@ -5,6 +5,10 @@ import com.itheima.found.dto.AuditDTO;
 import com.itheima.found.dto.ClaimDTO;
 import com.itheima.found.service.ClaimService;
 import com.itheima.found.vo.ClaimVO;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,33 +20,40 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "认领申请与审核", description = "认领申请的提交、审核、我的申请与物品申请列表")
 @RestController
 @RequiredArgsConstructor
 public class ClaimController {
 
     private final ClaimService claimService;
 
-    /** 提交认领申请 */
+    @Operation(summary = "提交认领申请", description = "登录用户对他人发布的物品提交认领，reason 必填；同一用户对同一物品不可重复申请（已拒绝的除外，可补充理由重提）")
+    @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/api/items/{itemId}/claims")
-    public Result<ClaimVO> submit(@PathVariable Long itemId, @RequestBody @Valid ClaimDTO dto) {
+    public Result<ClaimVO> submit(@Parameter(description = "物品信息ID") @PathVariable Long itemId,
+                                  @RequestBody @Valid ClaimDTO dto) {
         return Result.success(claimService.submit(itemId, dto));
     }
 
-    /** 审核认领申请（发布者 / 管理员） */
+    @Operation(summary = "审核认领申请", description = "status=1 通过（物品变为已认领，其余待审核申请自动拒绝）/ 2 拒绝（物品保持待认领）；仅发布者或管理员")
+    @SecurityRequirement(name = "bearerAuth")
     @PutMapping("/api/claims/{id}/audit")
-    public Result<ClaimVO> audit(@PathVariable Long id, @RequestBody @Valid AuditDTO dto) {
+    public Result<ClaimVO> audit(@Parameter(description = "认领申请ID") @PathVariable Long id,
+                                 @RequestBody @Valid AuditDTO dto) {
         return Result.success(claimService.audit(id, dto));
     }
 
-    /** 我的认领申请（登录用户） */
+    @Operation(summary = "我的认领申请", description = "当前登录用户提交的全部认领申请")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/api/claims/my")
     public Result<List<ClaimVO>> listMine() {
         return Result.success(claimService.listMine());
     }
 
-    /** 某物品的认领申请列表（发布者 / 管理员） */
+    @Operation(summary = "某物品的认领申请列表", description = "仅物品发布者或管理员可查看")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/api/items/{itemId}/claims")
-    public Result<List<ClaimVO>> listByItem(@PathVariable Long itemId) {
+    public Result<List<ClaimVO>> listByItem(@Parameter(description = "物品信息ID") @PathVariable Long itemId) {
         return Result.success(claimService.listByItem(itemId));
     }
 }

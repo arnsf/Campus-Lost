@@ -1,0 +1,28 @@
+package com.itheima.found.controller;
+
+import com.itheima.found.common.Result;
+import com.itheima.found.service.FileService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@Tag(name = "图片上传", description = "物品图片上传（本地存储）")
+@RestController
+@RequiredArgsConstructor
+public class UploadController {
+
+    private final FileService fileService;
+
+    @Operation(summary = "上传图片", description = "仅支持 jpg/jpeg/png/gif/webp/bmp，单张不超过 5MB；返回访问路径，如 /upload/2026/12/xxx.png")
+    @SecurityRequirement(name = "bearerAuth")
+    @PostMapping("/api/upload")
+    public Result<String> upload(@Parameter(description = "图片文件") @RequestParam("file") MultipartFile file) {
+        return Result.success(fileService.upload(file));
+    }
+}
