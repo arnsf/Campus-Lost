@@ -69,14 +69,16 @@ public class JwtInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 公开读接口：GET /api/items 与 GET /api/items/{id}
+     * 公开读接口：GET /api/items、GET /api/items/{id}、GET /api/categories
      */
     private boolean isPublicRead(HttpServletRequest request) {
         if (!HttpMethod.GET.matches(request.getMethod())) {
             return false;
         }
         String path = request.getRequestURI();
-        return "/api/items".equals(path) || path.matches("/api/items/\\d+");
+        return "/api/items".equals(path)
+                || path.matches("/api/items/\\d+")
+                || "/api/categories".equals(path);
     }
 
     private void writeUnauthorized(HttpServletResponse response) throws Exception {
