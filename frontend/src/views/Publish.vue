@@ -1,0 +1,276 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { createItem, updateItem, getItem } from '../api/item'
+import { getCategories } from '../api/category'
+import { useUserStore } from '../stores/user'
+import { ITEM_TYPE, typeColor, statusLabel, statusColor } from '../utils/dict'
+
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+
+const editingId = computed(() => (route.params.id ? Number(route.params.id) : null))
+const isEdit = computed(() => editingId.value !== null)
+
+const formRef = ref()
+const loading = ref(false)
+const submitting = ref(false)
+const categories = ref([])
+const sourceStatus = ref(null)
+
+// 与后端 ItemDTO 字段一一对应
+const form = reactive({
+  type: 2,
+  title: '',
+  description: '',
+  categoryId: null,
+  location: '',
+  eventTime: '',
+  contact: ''
+})
+
+const rules = {
+  type: [{ required: true, message: '请选择信息类型', trigger: 'change' }],
+  title: [
+    { required: true, message: '请输入标题', trigger: 'blur' },
+    { max: 100, message: '标题长度不能超过 100 个字符', trigger: 'blur' }
+  ],
+  categoryId: [{ required: true, message: '请选择物品分类', trigger: 'change' }],
+  location: [
+    { required: true, message: '请输入地点', trigger: 'blur' },
+    { max: 100, message: '地点长度不能超过 100 个字符', trigger: 'blur' }
+  ],
+  description: [{ max: 5000, message: '描述长度不能超过 5000 个字符', trigger: 'blur' }],
+  contact: [{ max: 100, message: '联系方式长度不能超过 100 个字符', trigger: 'blur' }]
+}
+
+async function loadEditData() {
+  loading.value = true
+  try {
+    const data = await getItem(editingId.value)
+    if (data.userId !== userStore.profile?.id && !userStore.isAdmin) {
+      ElMessage.warning('无权限修改该信息')
+      router.replace(`/items/${editingId.value}`)
+      return
+    }
+    sourceStatus.value = data.status
+    form.type = data.type
+    form.title = data.title || ''
+    form.description = data.description || ''
+    form.categoryId = data.categoryId
+    form.location = data.location || ''
+    form.eventTime = data.eventTime ? String(data.eventTime).replace(' ', 'T').slice(0, 19) : ''
+    form.contact = data.contact || ''
+  } catch (e) {
+    router.replace('/my-items')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(async () => {
+  categories.value = await getCategories()
+  if (isEdit.value) {
+    await loadEditData()
+  }
+})
+
+async function submit() {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  submitting.value = true
+  try {
+    const payload = {
+      type: Number(form.type),
+      title: form.title.trim(),
+      description: form.description?.trim() || '',
+      categoryId: Number(form.categoryId),
+      location: form.location.trim(),
+      eventTime: form.eventTime || null,
+      contact: form.contact?.trim() || ''
+    }
+    if (isEdit.value) {
+      await updateItem(editingId.value, payload)
+      ElMessage.success('修改成功')
+      router.push(`/items/${editingId.value}`)
+    } else {
+      const created = await createItem(payload)
+      ElMessage.success('发布成功')
+      router.push(`/items/${created.id}`)
+    }
+  } catch (e) {
+    // 错误提示已由请求拦截器统一处理
+  } finally {
+    submitting.value = false
+  }
+}
+
+function resetForm() {
+  formRef.value?.resetFields()
+  form.description = ''
+  form.eventTime = ''
+  form.contact = ''
+}
+</script>
+
+<template>
+  <div class="page-container publish-page">
+    <el-card shadow="never" class="publish-card" v-loading="loading">
+      <template #header>
+        <div class="card-head">
+          <div>
+            <h1>{{ isEdit ? '编辑信息' : '发布信息' }}</h1>
+            <p class="sub">发布寻物启事或失物招领，填写清楚物品特征与联系方式，便于失主或拾获者联系</p>
+          </div>
+          <el-button v-if="isEdit" @click="router.push(`/items/${editingId}`)">返回详情</el-button>
+        </div>
+      </template>
+
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        class="tip"
+        title="图片上传接口后端暂未开放，当前发布的信息暂不包含图片"
+      />
+
+      <el-alert
+        v-if="isEdit && sourceStatus !== 0"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="tip"
+        :title="`该信息当前状态为「${statusLabel(sourceStatus)}」，修改内容不会改变状态`"
+      />
+
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="form">
+        <el-form-item label="信息类型" prop="type">
+          <el-radio-group v-model="form.type" class="type-group">
+            <el-radio-button :value="1">{{ ITEM_TYPE[1].label }} · {{ ITEM_TYPE[1].desc }}</el-radio-button>
+            <el-radio-button :value="2">{{ ITEM_TYPE[2].label }} · {{ ITEM_TYPE[2].desc }}</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+
+        <el-form-item label="标题" prop="title">
+          <el-input v-model="form.title" maxlength="100" show-word-limit placeholder="例如：在图书馆一楼捡到一张校园卡" />
+        </el-form-item>
+
+        <div class="row">
+          <el-form-item label="物品分类" prop="categoryId" class="half">
+            <el-select v-model="form.categoryId" placeholder="请选择物品分类" class="full">
+              <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="form.type === 1 ? '丢失时间' : '拾获时间'" class="half">
+            <el-date-picker
+              v-model="form.eventTime"
+              type="datetime"
+              placeholder="请选择时间（选填）"
+              value-format="YYYY-MM-DDTHH:mm:ss"
+              format="YYYY-MM-DD HH:mm"
+              class="full"
+            />
+          </el-form-item>
+        </div>
+
+        <div class="row">
+          <el-form-item :label="form.type === 1 ? '丢失地点' : '拾获地点'" prop="location" class="half">
+            <el-input v-model="form.location" maxlength="100" placeholder="例如：图书馆一楼大厅" />
+          </el-form-item>
+          <el-form-item label="联系方式" prop="contact" class="half">
+            <el-input v-model="form.contact" maxlength="100" placeholder="手机号 / 微信 / QQ 等（选填）" />
+          </el-form-item>
+        </div>
+
+        <el-form-item label="详细描述" prop="description">
+          <el-input
+            v-model="form.description"
+            type="textarea"
+            :rows="6"
+            maxlength="5000"
+            show-word-limit
+            placeholder="请尽量描述物品的颜色、特征、内部物品等，便于识别与认领核验"
+          />
+        </el-form-item>
+
+        <div class="form-actions">
+          <el-button type="primary" :loading="submitting" @click="submit">{{ isEdit ? '保存修改' : '立即发布' }}</el-button>
+          <el-button v-if="!isEdit" @click="resetForm">重置</el-button>
+          <el-button @click="router.back()">取消</el-button>
+        </div>
+      </el-form>
+    </el-card>
+  </div>
+</template>
+
+<style scoped>
+.publish-page {
+  padding-bottom: 12px;
+}
+
+.publish-card {
+  padding: 4px 8px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.card-head h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: #8a94a6;
+}
+
+.tip {
+  margin-bottom: 14px;
+}
+
+.form {
+  margin-top: 8px;
+}
+
+.type-group {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+}
+
+.half {
+  flex: 1;
+  min-width: 0;
+}
+
+.full {
+  width: 100%;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .row {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+</style>
