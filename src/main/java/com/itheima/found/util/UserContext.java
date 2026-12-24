@@ -4,7 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 
 /**
- * 当前登录用户上下文（ThreadLocal），由 JwtInterceptor 写入、请求结束清理
+ * 当前登录身份上下文（ThreadLocal），由 JwtInterceptor 写入、请求结束清理。
+ * <p>
+ * 登录主体可能是普通用户（sys_user）也可能是管理员（sys_admin），
+ * 两张表 id 空间不重叠，因此 id 唯一确定身份，role 用于区分权限。
  */
 public class UserContext {
 
@@ -38,6 +41,11 @@ public class UserContext {
 
     public static boolean isAdmin() {
         return "admin".equals(getRole());
+    }
+
+    /** 是否已登录（token 有效） */
+    public static boolean isAuthenticated() {
+        return getUserId() != null;
     }
 
     public static void clear() {

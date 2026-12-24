@@ -1,7 +1,9 @@
 package com.itheima.found.controller;
 
+import com.itheima.found.annotation.PublicApi;
 import com.itheima.found.common.Result;
 import com.itheima.found.dto.LoginDTO;
+import com.itheima.found.dto.RegisterDTO;
 import com.itheima.found.service.AuthService;
 import com.itheima.found.vo.LoginVO;
 import com.itheima.found.vo.UserVO;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "认证", description = "用户登录与当前用户信息")
+@Tag(name = "认证", description = "用户注册、登录与当前用户信息")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -24,10 +26,23 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Operation(summary = "用户登录", description = "用户名 + 密码登录，密码以 BCrypt 校验，成功返回 JWT 令牌与用户信息")
+    @Operation(summary = "用户登录",
+            description = "用户名 + 密码登录，密码以 BCrypt 校验。普通用户与管理员使用同一入口，"
+                    + "后端会自动在 sys_user / sys_admin 中识别身份，成功后返回 JWT 令牌与用户信息"
+                    + "（user.role 为 user 或 admin，前端据此控制菜单与按钮显隐）。")
+    @PublicApi
     @PostMapping("/login")
     public Result<LoginVO> login(@RequestBody @Valid LoginDTO dto) {
         return Result.success(authService.login(dto));
+    }
+
+    @Operation(summary = "注册普通用户",
+            description = "用户名 4-20 位字母/数字/下划线，密码 6-32 位。注册成功直接返回令牌，前端可立即进入登录态。"
+                    + "用户名重复返回错误码 1001。")
+    @PublicApi
+    @PostMapping("/register")
+    public Result<LoginVO> register(@RequestBody @Valid RegisterDTO dto) {
+        return Result.success(authService.register(dto));
     }
 
     @Operation(summary = "当前登录用户", description = "根据请求头 Authorization: Bearer <token> 解析当前用户")

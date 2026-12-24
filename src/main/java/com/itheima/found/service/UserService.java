@@ -1,11 +1,17 @@
 package com.itheima.found.service;
 
-import com.itheima.found.entity.SysUser;
+import com.itheima.found.model.Principal;
 import com.itheima.found.vo.UserVO;
 
 public interface UserService {
 
+    /**
+     * 按 id 查询当前用户信息（普通用户 sys_user 或管理员 sys_admin 皆可）。
+     */
     UserVO getVOById(Long id);
 
-    UserVO toVO(SysUser user);
+    /**
+     * 组装用户视图（不含密码）。
+     */
+    UserVO toVO(Principal principal);
 }

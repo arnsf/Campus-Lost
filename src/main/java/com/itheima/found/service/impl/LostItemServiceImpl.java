@@ -1,23 +1,26 @@
 package com.itheima.found.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itheima.found.common.ErrorCode;
 import com.itheima.found.common.PageVO;
 import com.itheima.found.common.exception.BusinessException;
 import com.itheima.found.dto.ItemDTO;
 import com.itheima.found.dto.ItemQueryDTO;
 import com.itheima.found.entity.Category;
+import com.itheima.found.entity.Claim;
 import com.itheima.found.entity.Comment;
 import com.itheima.found.entity.ItemImage;
 import com.itheima.found.entity.LostItem;
-import com.itheima.found.entity.SysUser;
 import com.itheima.found.mapper.CategoryMapper;
+import com.itheima.found.mapper.ClaimMapper;
 import com.itheima.found.mapper.CommentMapper;
 import com.itheima.found.mapper.ItemImageMapper;
 import com.itheima.found.mapper.LostItemMapper;
-import com.itheima.found.mapper.SysUserMapper;
 import com.itheima.found.service.FileService;
 import com.itheima.found.service.LostItemService;
+import com.itheima.found.service.PrincipalService;
 import com.itheima.found.util.UserContext;
 import com.itheima.found.vo.CommentVO;
 import com.itheima.found.vo.ItemDetailVO;
@@ -25,6 +28,7 @@ import com.itheima.found.vo.ItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -40,28 +44,36 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LostItemServiceImpl implements LostItemService {
 
+    /** 物品状态：待认领 */
+    private static final int STATUS_PENDING = 0;
+    /** 物品状态：已认领 */
+    private static final int STATUS_CLAIMED = 1;
+    /** 物品状态：已关闭 */
+    private static final int STATUS_CLOSED = 2;
+
     private final LostItemMapper lostItemMapper;
     private final CategoryMapper categoryMapper;
     private final ItemImageMapper itemImageMapper;
     private final CommentMapper commentMapper;
-    private final SysUserMapper sysUserMapper;
+    private final ClaimMapper claimMapper;
+    private final PrincipalService principalService;
     private final FileService fileService;
 
     @Override
     public ItemVO create(ItemDTO dto) {
         Long userId = requireLogin();
         checkCategory(dto.getCategoryId());
-        validateImageUrls(dto.getImageUrls());
+        List<String> imagePaths = normalizeImagePaths(dto.getImageUrls());
         LostItem item = new LostItem();
         item.setUserId(userId);
         fillFields(item, dto);
-        item.setStatus(0);
+        item.setStatus(STATUS_PENDING);
         LocalDateTime now = LocalDateTime.now();
         item.setCreatedAt(now);
         item.setUpdatedAt(now);
         item.setDeleted(0);
         lostItemMapper.insert(item);
-        saveImages(item.getId(), dto.getImageUrls());
+        saveImages(item.getId(), imagePaths);
         return toVO(item);
     }
 
@@ -70,11 +82,37 @@ public class LostItemServiceImpl implements LostItemService {
         LostItem item = getExisting(id);
         checkOwner(item);
         checkCategory(dto.getCategoryId());
-        validateImageUrls(dto.getImageUrls());
+        List<String> imagePaths = normalizeImagePaths(dto.getImageUrls());
         fillFields(item, dto);
         item.setUpdatedAt(LocalDateTime.now());
         lostItemMapper.updateById(item);
-        replaceImages(id, dto.getImageUrls());
+        replaceImages(id, imagePaths);
+        return toVO(item);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ItemVO close(Long id) {
+        LostItem item = getExisting(id);
+        checkOwner(item);
+        if (item.getStatus() != null && item.getStatus() == STATUS_CLOSED) {
+            throw new BusinessException(ErrorCode.ITEM_CLOSED, "该信息已关闭，请勿重复操作");
+        }
+        if (item.getStatus() != null && item.getStatus() == STATUS_CLAIMED) {
+            throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_ALLOWED, "该信息已认领，无需关闭");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        item.setStatus(STATUS_CLOSED);
+        item.setUpdatedAt(now);
+        lostItemMapper.updateById(item);
+
+        // 关闭信息后，该物品下所有待审核申请一并拒绝，避免悬挂申请
+        claimMapper.update(null, new LambdaUpdateWrapper<Claim>()
+                .eq(Claim::getItemId, id)
+                .eq(Claim::getStatus, 0)
+                .set(Claim::getStatus, 2)
+                .set(Claim::getAuditTime, now)
+                .set(Claim::getRejectReason, "该信息已被发布者关闭"));
         return toVO(item);
     }
 
@@ -126,9 +164,8 @@ public class LostItemServiceImpl implements LostItemService {
         Map<Long, String> categoryNames = categoryIds.isEmpty() ? Collections.emptyMap()
                 : categoryMapper.selectBatchIds(categoryIds).stream()
                 .collect(Collectors.toMap(Category::getId, Category::getName));
-        Map<Long, String> publisherNames = userIds.isEmpty() ? Collections.emptyMap()
-                : sysUserMapper.selectBatchIds(userIds).stream()
-                .collect(Collectors.toMap(SysUser::getId, this::displayName));
+        // 发布人可能是普通用户也可能是管理员，统一走身份服务批量解析
+        Map<Long, String> publisherNames = principalService.resolveDisplayNames(userIds);
 
         List<ItemVO> records = items.stream()
                 .map(item -> toVO(item, categoryNames.get(item.getCategoryId()), publisherNames.get(item.getUserId())))
@@ -155,9 +192,7 @@ public class LostItemServiceImpl implements LostItemService {
                 .orderByAsc(Comment::getId));
         Set<Long> commentUserIds = comments.stream().map(Comment::getUserId)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, String> nicknames = commentUserIds.isEmpty() ? Collections.emptyMap()
-                : sysUserMapper.selectBatchIds(commentUserIds).stream()
-                .collect(Collectors.toMap(SysUser::getId, this::displayName));
+        Map<Long, String> nicknames = principalService.resolveDisplayNames(commentUserIds);
 
         vo.setComments(comments.stream().map(c -> {
             CommentVO cv = new CommentVO();
@@ -176,15 +211,34 @@ public class LostItemServiceImpl implements LostItemService {
 
     // ---------------- 内部辅助 ----------------
 
-    private void validateImageUrls(List<String> imageUrls) {
+    /**
+     * 校验并归一化图片路径：前端可能传上传接口返回的完整地址，这里统一截取
+     * /upload/ 开头的相对路径落库，避免把域名写死在数据库里。
+     */
+    private List<String> normalizeImagePaths(List<String> imageUrls) {
         if (imageUrls == null) {
-            return;
+            return null;
         }
-        for (String url : imageUrls) {
-            if (url == null || !url.startsWith("/upload/")) {
-                throw new BusinessException(400, "图片路径不合法");
-            }
+        List<String> paths = new java.util.ArrayList<>(imageUrls.size());
+        for (String raw : imageUrls) {
+            paths.add(normalizeImagePath(raw));
         }
+        return paths;
+    }
+
+    private String normalizeImagePath(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new BusinessException(400, "图片路径不合法");
+        }
+        String path = raw.trim();
+        int idx = path.indexOf("/upload/");
+        if (idx >= 0) {
+            path = path.substring(idx);
+        }
+        if (!path.startsWith("/upload/") || path.contains("..") || path.length() > 255) {
+            throw new BusinessException(400, "图片路径不合法");
+        }
+        return path;
     }
 
     private void saveImages(Long itemId, List<String> imageUrls) {
@@ -260,8 +314,8 @@ public class LostItemServiceImpl implements LostItemService {
 
     private ItemVO toVO(LostItem item) {
         Category category = item.getCategoryId() == null ? null : categoryMapper.selectById(item.getCategoryId());
-        SysUser user = item.getUserId() == null ? null : sysUserMapper.selectById(item.getUserId());
-        return toVO(item, category == null ? null : category.getName(), user == null ? null : displayName(user));
+        String publisherName = item.getUserId() == null ? null : principalService.displayName(item.getUserId());
+        return toVO(item, category == null ? null : category.getName(), publisherName);
     }
 
     private ItemVO toVO(LostItem item, String categoryName, String publisherName) {
@@ -281,9 +335,5 @@ public class LostItemServiceImpl implements LostItemService {
         vo.setCreatedAt(item.getCreatedAt());
         vo.setUpdatedAt(item.getUpdatedAt());
         return vo;
-    }
-
-    private String displayName(SysUser user) {
-        return user.getNickname() != null ? user.getNickname() : user.getUsername();
     }
 }

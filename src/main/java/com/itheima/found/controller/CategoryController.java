@@ -1,5 +1,6 @@
 package com.itheima.found.controller;
 
+import com.itheima.found.annotation.PublicApi;
 import com.itheima.found.common.Result;
 import com.itheima.found.dto.CategoryDTO;
 import com.itheima.found.entity.Category;
@@ -30,6 +31,7 @@ public class CategoryController {
     private final CategoryService categoryService;
 
     @Operation(summary = "启用中的分类列表", description = "公开接口，返回 status=1 的分类，按 sort、id 升序，供发布/搜索下拉使用")
+    @PublicApi
     @GetMapping
     public Result<List<Category>> listEnabled() {
         return Result.success(categoryService.listEnabled());

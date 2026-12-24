@@ -12,6 +12,11 @@ public interface LostItemService {
 
     ItemVO update(Long id, ItemDTO dto);
 
+    /**
+     * 关闭/下架信息：物品状态转为「已关闭」，待审核的认领申请一并拒绝。
+     */
+    ItemVO close(Long id);
+
     void delete(Long id);
 
     PageVO<ItemVO> page(ItemQueryDTO query);

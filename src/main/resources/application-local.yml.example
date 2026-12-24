@@ -1,0 +1,29 @@
+# ============================================================
+# Campus Lost & Found —— 本地配置模板（复制后使用，不要直接改本文件）
+#
+# 用法（二选一，放哪个位置都能被 Spring Boot 自动加载）：
+#   A. 复制为 src/main/resources/application-local.yml
+#   B. 复制为工程根目录下的 application-local.yml
+#
+# 生效原理：application.yml 里 spring.profiles.active 默认是 local，
+#          所以只要文件名是 application-local.yml 就会被自动加载，
+#          不需要任何插件、不需要设置环境变量。
+#
+# 优先级：命令行参数 > 环境变量 > application-local.yml > application.yml
+# 本文件已被 .gitignore 排除（application-local.yml），不会被提交到仓库。
+# ============================================================
+
+spring:
+  datasource:
+    # 按本机实际情况修改；密码请填自己的，不要提交到 git
+    url: jdbc:mysql://localhost:3306/campus_lost?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 在这里填你的 MySQL 密码
+
+jwt:
+  # 本地固定密钥（便于重启后 token 仍有效），生产环境请改用环境变量 JWT_SECRET
+  # 要求 32 位以上；不足 32 位后端会自动做 SHA-256 派生，不会启动失败
+  secret: 在这里填一段 32 位以上的随机字符串
+
+file:
+  upload-dir: ./upload
