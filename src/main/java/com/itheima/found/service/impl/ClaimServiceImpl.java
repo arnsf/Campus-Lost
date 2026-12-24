@@ -2,16 +2,16 @@ package com.itheima.found.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.itheima.found.common.ErrorCode;
 import com.itheima.found.common.exception.BusinessException;
 import com.itheima.found.dto.AuditDTO;
 import com.itheima.found.dto.ClaimDTO;
 import com.itheima.found.entity.Claim;
 import com.itheima.found.entity.LostItem;
-import com.itheima.found.entity.SysUser;
 import com.itheima.found.mapper.ClaimMapper;
 import com.itheima.found.mapper.LostItemMapper;
-import com.itheima.found.mapper.SysUserMapper;
 import com.itheima.found.service.ClaimService;
+import com.itheima.found.service.PrincipalService;
 import com.itheima.found.util.UserContext;
 import com.itheima.found.vo.ClaimVO;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ public class ClaimServiceImpl implements ClaimService {
 
     private final ClaimMapper claimMapper;
     private final LostItemMapper lostItemMapper;
-    private final SysUserMapper sysUserMapper;
+    private final PrincipalService principalService;
 
     @Override
     public ClaimVO submit(Long itemId, ClaimDTO dto) {
@@ -48,7 +48,7 @@ public class ClaimServiceImpl implements ClaimService {
             throw new BusinessException(400, "不能认领自己发布的信息");
         }
         if (item.getStatus() == null || item.getStatus() != 0) {
-            throw new BusinessException(1003, "该物品当前不可申请认领");
+            throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_ALLOWED, "该物品当前不可申请认领");
         }
 
         Claim existing = claimMapper.selectOne(new LambdaQueryWrapper<Claim>()
@@ -57,7 +57,7 @@ public class ClaimServiceImpl implements ClaimService {
         LocalDateTime now = LocalDateTime.now();
         if (existing != null) {
             if (existing.getStatus() == null || existing.getStatus() != 2) {
-                throw new BusinessException(1002, "您已提交过该物品的认领申请，请等待审核");
+                throw new BusinessException(ErrorCode.DUPLICATE_CLAIM, "您已提交过该物品的认领申请，请等待审核");
             }
             // 审核拒绝后补充理由再次申请：复用原记录，重新进入待审核
             claimMapper.update(null, new LambdaUpdateWrapper<Claim>()
@@ -87,7 +87,7 @@ public class ClaimServiceImpl implements ClaimService {
             claimMapper.insert(claim);
         } catch (DuplicateKeyException e) {
             // 数据库唯一约束兜底：并发重复提交
-            throw new BusinessException(1002, "您已提交过该物品的认领申请，请等待审核");
+            throw new BusinessException(ErrorCode.DUPLICATE_CLAIM, "您已提交过该物品的认领申请，请等待审核");
         }
         return buildVO(claim, item.getTitle(), displayName(userId), null);
     }
@@ -111,7 +111,7 @@ public class ClaimServiceImpl implements ClaimService {
             throw new BusinessException(400, "该申请已审核，不能重复审核");
         }
         if (item.getStatus() == null || item.getStatus() != 0) {
-            throw new BusinessException(1003, "该物品当前不可审核");
+            throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_ALLOWED, "该物品当前不可审核");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -187,15 +187,7 @@ public class ClaimServiceImpl implements ClaimService {
     }
 
     private String displayName(Long userId) {
-        if (userId == null) {
-            return null;
-        }
-        SysUser user = sysUserMapper.selectById(userId);
-        return user == null ? null : displayName(user);
-    }
-
-    private String displayName(SysUser user) {
-        return user.getNickname() != null ? user.getNickname() : user.getUsername();
+        return userId == null ? null : principalService.displayName(userId);
     }
 
     private ClaimVO buildVO(Claim c, String itemTitle, String claimUserName, String auditUserName) {
@@ -234,8 +226,7 @@ public class ClaimServiceImpl implements ClaimService {
                 : lostItemMapper.selectBatchIds(itemIds).stream()
                 .collect(Collectors.toMap(LostItem::getId, LostItem::getTitle));
         Map<Long, String> userNames = userIds.isEmpty() ? Collections.emptyMap()
-                : sysUserMapper.selectBatchIds(userIds).stream()
-                .collect(Collectors.toMap(SysUser::getId, this::displayName));
+                : principalService.resolveDisplayNames(userIds);
         return claims.stream()
                 .map(c -> buildVO(c, itemTitles.get(c.getItemId()),
                         userNames.get(c.getClaimUserId()), userNames.get(c.getAuditUserId())))

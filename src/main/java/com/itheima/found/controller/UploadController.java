@@ -2,6 +2,7 @@ package com.itheima.found.controller;
 
 import com.itheima.found.common.Result;
 import com.itheima.found.service.FileService;
+import com.itheima.found.vo.UploadVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -19,10 +20,14 @@ public class UploadController {
 
     private final FileService fileService;
 
-    @Operation(summary = "上传图片", description = "仅支持 jpg/jpeg/png/gif/webp/bmp，单张不超过 5MB；返回访问路径，如 /upload/2026/12/xxx.png")
+    @Operation(summary = "上传图片",
+            description = """
+                    仅支持 jpg/jpeg/png/gif/webp/bmp，单张不超过 5MB。
+                    返回 url（可直接放进 <img src> 的完整地址）与 path（落库用的相对路径）。
+                    提交发布信息时，把 path 放进 imageUrls 数组即可。""")
     @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/api/upload")
-    public Result<String> upload(@Parameter(description = "图片文件") @RequestParam("file") MultipartFile file) {
+    public Result<UploadVO> upload(@Parameter(description = "图片文件") @RequestParam("file") MultipartFile file) {
         return Result.success(fileService.upload(file));
     }
 }

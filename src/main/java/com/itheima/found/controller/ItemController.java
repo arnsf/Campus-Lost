@@ -1,5 +1,6 @@
 package com.itheima.found.controller;
 
+import com.itheima.found.annotation.PublicApi;
 import com.itheima.found.common.PageVO;
 import com.itheima.found.common.Result;
 import com.itheima.found.dto.ItemDTO;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "失物/招领信息", description = "失物/招领信息的发布、修改、删除、搜索分页与详情")
+@Tag(name = "失物/招领信息", description = "失物/招领信息的发布、修改、删除、关闭、搜索分页与详情")
 @RestController
 @RequestMapping("/api/items")
 @RequiredArgsConstructor
@@ -39,12 +40,14 @@ public class ItemController {
     }
 
     @Operation(summary = "分页组合搜索", description = "按类型、关键词（标题/地点/描述）、分类、状态组合检索，分页返回；公开接口")
+    @PublicApi
     @GetMapping
     public Result<PageVO<ItemVO>> page(@ParameterObject ItemQueryDTO query) {
         return Result.success(lostItemService.page(query));
     }
 
     @Operation(summary = "信息详情", description = "返回信息详情，含图片列表（images）与留言列表（comments）；公开接口")
+    @PublicApi
     @GetMapping("/{id}")
     public Result<ItemDetailVO> detail(@Parameter(description = "信息ID") @PathVariable Long id) {
         return Result.success(lostItemService.detail(id));
@@ -56,6 +59,15 @@ public class ItemController {
     public Result<ItemVO> update(@Parameter(description = "信息ID") @PathVariable Long id,
                                  @RequestBody @Valid ItemDTO dto) {
         return Result.success(lostItemService.update(id, dto));
+    }
+
+    @Operation(summary = "关闭/下架信息",
+            description = "仅发布者本人或管理员可操作。物品状态由「待认领」变为「已关闭」，"
+                    + "该物品下所有待审核的认领申请一并置为拒绝（原因：物品已被关闭）。已认领或已关闭的信息不可再关闭。")
+    @SecurityRequirement(name = "bearerAuth")
+    @PutMapping("/{id}/close")
+    public Result<ItemVO> close(@Parameter(description = "信息ID") @PathVariable Long id) {
+        return Result.success(lostItemService.close(id));
     }
 
     @Operation(summary = "删除信息（逻辑删除）", description = "仅发布者本人或管理员可删除；关联图片记录与文件一并清理")

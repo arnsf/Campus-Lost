@@ -5,11 +5,10 @@ import com.itheima.found.common.exception.BusinessException;
 import com.itheima.found.dto.CommentDTO;
 import com.itheima.found.entity.Comment;
 import com.itheima.found.entity.LostItem;
-import com.itheima.found.entity.SysUser;
 import com.itheima.found.mapper.CommentMapper;
 import com.itheima.found.mapper.LostItemMapper;
-import com.itheima.found.mapper.SysUserMapper;
 import com.itheima.found.service.CommentService;
+import com.itheima.found.service.PrincipalService;
 import com.itheima.found.util.UserContext;
 import com.itheima.found.vo.CommentVO;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +22,7 @@ public class CommentServiceImpl implements CommentService {
 
     private final CommentMapper commentMapper;
     private final LostItemMapper lostItemMapper;
-    private final SysUserMapper sysUserMapper;
+    private final PrincipalService principalService;
 
     @Override
     public CommentVO add(Long itemId, CommentDTO dto) {
@@ -46,12 +45,11 @@ public class CommentServiceImpl implements CommentService {
         comment.setCreatedAt(LocalDateTime.now());
         commentMapper.insert(comment);
 
-        SysUser user = sysUserMapper.selectById(userId);
         CommentVO vo = new CommentVO();
         vo.setId(comment.getId());
         vo.setItemId(comment.getItemId());
         vo.setUserId(comment.getUserId());
-        vo.setNickname(user == null ? null : (user.getNickname() != null ? user.getNickname() : user.getUsername()));
+        vo.setNickname(principalService.displayName(userId));
         vo.setContent(comment.getContent());
         vo.setParentId(comment.getParentId());
         vo.setCreatedAt(comment.getCreatedAt());

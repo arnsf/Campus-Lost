@@ -1,0 +1,29 @@
+package com.itheima.found.common;
+
+/**
+ * 业务错误码常量。
+ * <p>
+ * 约定（与项目文档 4.3 一致）：
+ * <ul>
+ *   <li>200 成功；401 未登录或令牌失效；403 无权限；404 资源不存在；500 服务器异常</li>
+ *   <li>1xxx 段为业务错误码，前端按 code 做分支处理，message 可直接展示</li>
+ * </ul>
+ */
+public final class ErrorCode {
+
+    private ErrorCode() {
+    }
+
+    /** 用户名已存在（注册） */
+    public static final int USERNAME_EXISTS = 1001;
+    /** 重复认领申请 */
+    public static final int DUPLICATE_CLAIM = 1002;
+    /** 物品当前状态不允许该操作（已认领 / 已关闭） */
+    public static final int ITEM_STATUS_NOT_ALLOWED = 1003;
+    /** 用户名格式不正确 */
+    public static final int USERNAME_INVALID = 1004;
+    /** 密码格式不正确 */
+    public static final int PASSWORD_INVALID = 1005;
+    /** 信息已关闭 */
+    public static final int ITEM_CLOSED = 1006;
+}

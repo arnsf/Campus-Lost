@@ -2,25 +2,32 @@
 -- 校园失物招领与认领平台 (Campus Lost & Found)
 -- 数据库初始化脚本：建库 + 建表（schema.sql）
 --
--- 设计约定（依据《校园失物招领与认领平台项目文档》第 5 章）：
+-- 执行顺序：先执行本脚本，再执行 data.sql
+--   mysql -uroot -p < sql/schema.sql
+--   mysql -uroot -p < sql/data.sql
+--
+-- 设计约定：
 --   1) 存储引擎 InnoDB，字符集 utf8mb4（支持中文与表情符号）
 --   2) 主键统一为 id（BIGINT 自增）
 --   3) 表间用逻辑关联字段（xxx_id），不建物理外键
 --   4) 字段 snake_case，Java 属性驼峰，由 MyBatis Plus 自动映射
 --   5) 删除采用逻辑删除（deleted 标记），不物理删除
+--   6) 管理员与普通用户分表存储（sys_admin / sys_user），
+--      管理员 id 从 100001 起（高位段），与普通用户 id 空间不重叠，
+--      业务表里的 user_id / audit_user_id 存数字 id 即可，无需额外区分字段。
 --
--- 核心 6 张表：sys_user / category / lost_item / item_image / claim / comment
+-- 核心 7 张表：sys_user / sys_admin / category / lost_item / item_image / claim / comment
 -- ============================================================
 
 -- 1. 建库
 CREATE DATABASE IF NOT EXISTS `campus_lost`
   DEFAULT CHARACTER SET utf8mb4
-  COLLATE utf8mb4_general_ci;
+  COLLATE utf8mb4_0900_ai_ci;
 
 USE `campus_lost`;
 
 -- ============================================================
--- 表 1：sys_user 用户表
+-- 表 1：sys_user 普通用户表
 -- ============================================================
 DROP TABLE IF EXISTS `sys_user`;
 CREATE TABLE `sys_user` (
@@ -28,16 +35,31 @@ CREATE TABLE `sys_user` (
   `username`    VARCHAR(50)  NOT NULL COMMENT '登录名（唯一）',
   `password`    VARCHAR(100) NOT NULL COMMENT 'BCrypt 哈希，永不存明文',
   `nickname`    VARCHAR(50)  DEFAULT NULL COMMENT '昵称',
-  `role`        VARCHAR(20)  NOT NULL DEFAULT 'user' COMMENT '角色：user 普通用户 / admin 管理员',
   `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1 正常 / 0 禁用',
   `avatar`      VARCHAR(255) DEFAULT NULL COMMENT '头像路径',
   `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_username` (`username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='普通用户表';
 
 -- ============================================================
--- 表 2：category 物品分类表
+-- 表 2：sys_admin 管理员表
+--   id 从 100001 起（高位段），与 sys_user 的 id 空间不重叠
+-- ============================================================
+DROP TABLE IF EXISTS `sys_admin`;
+CREATE TABLE `sys_admin` (
+  `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '管理员ID（100001 起，避免与用户ID冲突）',
+  `username`    VARCHAR(50)  NOT NULL COMMENT '登录名（唯一）',
+  `password`    VARCHAR(100) NOT NULL COMMENT 'BCrypt 哈希，永不存明文',
+  `nickname`    VARCHAR(50)  DEFAULT NULL COMMENT '昵称',
+  `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1 正常 / 0 禁用',
+  `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='管理员表' AUTO_INCREMENT = 100001;
+
+-- ============================================================
+-- 表 3：category 物品分类表
 -- ============================================================
 DROP TABLE IF EXISTS `category`;
 CREATE TABLE `category` (
@@ -47,15 +69,15 @@ CREATE TABLE `category` (
   `status` TINYINT     NOT NULL DEFAULT 1 COMMENT '状态：1 启用 / 0 停用',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='物品分类表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='物品分类表';
 
 -- ============================================================
--- 表 3：lost_item 失物/招领信息表（核心业务表）
+-- 表 4：lost_item 失物/招领信息表（核心业务表）
 -- ============================================================
 DROP TABLE IF EXISTS `lost_item`;
 CREATE TABLE `lost_item` (
   `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '信息ID',
-  `user_id`     BIGINT       NOT NULL COMMENT '发布人，关联 sys_user.id',
+  `user_id`     BIGINT       NOT NULL COMMENT '发布人，关联 sys_user.id 或 sys_admin.id',
   `type`        TINYINT      NOT NULL COMMENT '类型：1 失物（寻物启事）/ 2 招领（失物招领）',
   `title`       VARCHAR(100) NOT NULL COMMENT '标题（按标题搜索的主字段）',
   `description` TEXT         COMMENT '详细描述',
@@ -65,32 +87,32 @@ CREATE TABLE `lost_item` (
   `status`      TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0 待认领 / 1 已认领 / 2 已关闭',
   `contact`     VARCHAR(100) DEFAULT NULL COMMENT '联系方式',
   `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',
-  `updated_at`  DATETIME     DEFAULT NULL COMMENT '更新时间',
+  `updated_at`  DATETIME     DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted`     TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除：0 未删 / 1 已删',
   PRIMARY KEY (`id`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_category_id` (`category_id`),
-  KEY `idx_title` (`title`),
-  KEY `idx_location` (`location`),
-  KEY `idx_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='失物/招领信息表';
+  KEY `idx_status` (`status`),
+  KEY `idx_type_status_deleted` (`type`, `status`, `deleted`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='失物/招领信息表';
+-- 说明：原 idx_title / idx_location 对 like '%关键词%' 无效（前导通配符用不上 B-tree），已移除。
 
 -- ============================================================
--- 表 4：item_image 图片表
+-- 表 5：item_image 图片表
 -- ============================================================
 DROP TABLE IF EXISTS `item_image`;
 CREATE TABLE `item_image` (
   `id`         BIGINT       NOT NULL AUTO_INCREMENT COMMENT '图片ID',
   `item_id`    BIGINT       NOT NULL COMMENT '所属物品，关联 lost_item.id',
-  `url`        VARCHAR(255) NOT NULL COMMENT '图片访问路径（本地存储目录）',
+  `url`        VARCHAR(255) NOT NULL COMMENT '图片访问路径（相对路径，本地存储目录）',
   `sort`       INT          NOT NULL DEFAULT 0 COMMENT '展示顺序',
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
   PRIMARY KEY (`id`),
   KEY `idx_item_id` (`item_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='图片表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='图片表';
 
 -- ============================================================
--- 表 5：claim 认领申请表
+-- 表 6：claim 认领申请表
 -- ============================================================
 DROP TABLE IF EXISTS `claim`;
 CREATE TABLE `claim` (
@@ -105,11 +127,12 @@ CREATE TABLE `claim` (
   `created_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_item_claim_user` (`item_id`, `claim_user_id`) COMMENT '防重复认领的数据库层唯一约束',
-  KEY `idx_claim_user_id` (`claim_user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='认领申请表';
+  KEY `idx_claim_user_id` (`claim_user_id`),
+  KEY `idx_audit_user_id` (`audit_user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='认领申请表';
 
 -- ============================================================
--- 表 6：comment 留言表
+-- 表 7：comment 留言表
 -- ============================================================
 DROP TABLE IF EXISTS `comment`;
 CREATE TABLE `comment` (
@@ -121,5 +144,6 @@ CREATE TABLE `comment` (
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '留言时间',
   PRIMARY KEY (`id`),
   KEY `idx_item_id` (`item_id`),
-  KEY `idx_user_id` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='留言表';
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_parent_id` (`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='留言表';

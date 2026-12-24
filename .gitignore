@@ -20,14 +20,28 @@ target/
 *.ipr
 
 ### NetBeans ###
-/nbproject/private/
 /nbbuild/
 /dist/
 /nbdist/
-/.nb-gradle/
+/.netbeans/
+nbproject/private/
+nbproject/build/
+nbproject/dist/
+nbproject/nonexistent/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
+
+### 本机私有配置（含数据库密码 / JWT 密钥，切勿提交） ###
+# .env：环境变量文件（给 IDEA EnvFile 插件或启动脚本用）
+.env
+# application-local.yml：本地私有配置，两处位置都排除
+src/main/resources/application-local.yml
+application-local.yml
+
+### 运行时上传的图片（目录本身保留，内容不入库） ###
+upload/*
+!upload/.gitkeep

@@ -1,7 +1,7 @@
 package com.itheima.found.service.impl;
 
-import com.itheima.found.entity.SysUser;
-import com.itheima.found.mapper.SysUserMapper;
+import com.itheima.found.model.Principal;
+import com.itheima.found.service.PrincipalService;
 import com.itheima.found.service.UserService;
 import com.itheima.found.vo.UserVO;
 import lombok.RequiredArgsConstructor;
@@ -11,22 +11,24 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final SysUserMapper sysUserMapper;
+    private final PrincipalService principalService;
 
     @Override
     public UserVO getVOById(Long id) {
-        SysUser user = sysUserMapper.selectById(id);
-        return user == null ? null : toVO(user);
+        return principalService.findById(id).map(this::toVO).orElse(null);
     }
 
     @Override
-    public UserVO toVO(SysUser user) {
+    public UserVO toVO(Principal principal) {
+        if (principal == null) {
+            return null;
+        }
         UserVO vo = new UserVO();
-        vo.setId(user.getId());
-        vo.setUsername(user.getUsername());
-        vo.setNickname(user.getNickname());
-        vo.setRole(user.getRole());
-        vo.setAvatar(user.getAvatar());
+        vo.setId(principal.getId());
+        vo.setUsername(principal.getUsername());
+        vo.setNickname(principal.getNickname());
+        vo.setRole(principal.getRole());
+        vo.setAvatar(principal.getAvatar());
         return vo;
     }
 }
