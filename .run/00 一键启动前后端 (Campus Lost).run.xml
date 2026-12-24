@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="00 一键启动前后端 (Campus Lost)" type="CompoundRunConfigurationType">
+    <toRun name="01 后端 CampusLostApplication (8080)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="02 前端 frontend-dev (5173)" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>
