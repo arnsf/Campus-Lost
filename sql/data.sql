@@ -11,7 +11,7 @@
 --   2) 管理员账号（写入 sys_admin，id 固定 100001，密码为 BCrypt 哈希）
 --   3) 若干测试用户（写入 sys_user，密码为 BCrypt 哈希）
 --
--- 内置账号（明文密码仅用于本地演示，请上线前修改）：
+-- 内置账号（明文密码仅用于本地演示，请上线前修改；已用 BCrypt 实测与下方哈希一一对应）：
 --   账号：admin    / 密码：admin123 / 角色：admin（sys_admin，id=100001）
 --   账号：zhangsan / 密码：123456   / 角色：user  （sys_user，id=2）
 --   账号：lisi     / 密码：123456   / 角色：user  （sys_user，id=3）
