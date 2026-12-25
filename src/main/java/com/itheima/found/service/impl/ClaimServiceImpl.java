@@ -2,7 +2,9 @@ package com.itheima.found.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itheima.found.common.ErrorCode;
+import com.itheima.found.common.PageVO;
 import com.itheima.found.common.exception.BusinessException;
 import com.itheima.found.dto.AuditDTO;
 import com.itheima.found.dto.ClaimDTO;
@@ -174,6 +176,37 @@ public class ClaimServiceImpl implements ClaimService {
                 .orderByDesc(Claim::getCreatedAt)
                 .orderByDesc(Claim::getId));
         return toVOs(claims);
+    }
+
+    @Override
+    public PageVO<ClaimVO> adminPage(long page, long size, Integer status, String keyword) {
+        if (!UserContext.isAdmin()) {
+            throw new BusinessException(403, "无权限操作");
+        }
+        long pageNo = page < 1 ? 1L : page;
+        long pageSize = size < 1 ? 10L : Math.min(size, 100L);
+
+        LambdaQueryWrapper<Claim> wrapper = new LambdaQueryWrapper<>();
+        if (status != null) {
+            wrapper.eq(Claim::getStatus, status);
+        }
+        if (StringUtils.hasText(keyword)) {
+            String kw = keyword.trim();
+            // 按物品标题模糊匹配出 itemIds，与申请理由模糊 OR
+            List<Long> itemIds = lostItemMapper.selectList(new LambdaQueryWrapper<LostItem>()
+                            .like(LostItem::getTitle, kw)).stream()
+                    .map(LostItem::getId).collect(Collectors.toList());
+            wrapper.and(w -> {
+                w.like(Claim::getReason, kw);
+                if (!itemIds.isEmpty()) {
+                    w.or().in(Claim::getItemId, itemIds);
+                }
+            });
+        }
+        wrapper.orderByDesc(Claim::getCreatedAt).orderByDesc(Claim::getId);
+
+        Page<Claim> p = claimMapper.selectPage(new Page<>(pageNo, pageSize), wrapper);
+        return new PageVO<>(toVOs(p.getRecords()), p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     // ---------------- 内部辅助 ----------------

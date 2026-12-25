@@ -20,9 +20,18 @@ public class StatsVO {
     @Schema(description = "已认领数：status=1 且未删除")
     private long claimedCount;
 
+    @Schema(description = "已归还数：status=3 且未删除（完成结案）")
+    private long returnedCount;
+
+    @Schema(description = "已关闭数：status=2 且未删除")
+    private long closedCount;
+
     @Schema(description = "总信息数：未删除的全部信息")
     private long totalCount;
 
     @Schema(description = "认领成功率（%）：已认领数 / 总信息数 × 100，保留 2 位小数；总数为 0 时为 0.0")
     private double successRate;
+
+    @Schema(description = "归还率（%）：已归还数 / 总信息数 × 100，保留 2 位小数；总数为 0 时为 0.0")
+    private double returnRate;
 }

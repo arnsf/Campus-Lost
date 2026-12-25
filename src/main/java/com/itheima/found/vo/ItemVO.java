@@ -53,4 +53,7 @@ public class ItemVO {
 
     @Schema(description = "封面图访问路径（该信息第一张图片的相对路径，无图片为 null）")
     private String coverUrl;
+
+    @Schema(description = "逻辑删除标记：0 未删 / 1 已删（仅管理员物品列表可能返回 1，普通接口恒为 0）")
+    private Integer deleted;
 }

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -55,5 +56,17 @@ public class ClaimController {
     @GetMapping("/api/items/{itemId}/claims")
     public Result<List<ClaimVO>> listByItem(@Parameter(description = "物品信息ID") @PathVariable Long itemId) {
         return Result.success(claimService.listByItem(itemId));
+    }
+
+    @Operation(summary = "管理员：认领申请分页流水",
+            description = "按申请时间倒序返回全部认领申请，含申请人、审核人、物品标题等；"
+                    + "status 可选（0 待审核 / 1 通过 / 2 拒绝）；keyword 模糊匹配物品标题或申请理由。")
+    @SecurityRequirement(name = "bearerAuth")
+    @GetMapping("/api/admin/claims")
+    public Result<com.itheima.found.common.PageVO<ClaimVO>> adminPage(@Parameter(description = "页码，默认1") @RequestParam(defaultValue = "1") long page,
+                                                                      @Parameter(description = "每页条数，默认10，最大100") @RequestParam(defaultValue = "10") long size,
+                                                                      @Parameter(description = "申请状态：0 待审核 / 1 通过 / 2 拒绝") @RequestParam(required = false) Integer status,
+                                                                      @Parameter(description = "关键词（物品标题或申请理由）") @RequestParam(required = false) String keyword) {
+        return Result.success(claimService.adminPage(page, size, status, keyword));
     }
 }

@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.itheima.found.mapper.LostItemMapper">
+
+    <!-- 管理员物品分页：不走逻辑删除拦截，可查含已删除记录 -->
+    <select id="adminSelectPage" resultType="com.itheima.found.entity.LostItem">
+        SELECT id, user_id, type, title, description, category_id, location, event_time,
+               status, contact, created_at, updated_at, deleted
+        FROM lost_item
+        <where>
+            <if test="type != null">AND type = #{type}</if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="deleted != null">AND deleted = #{deleted}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                  OR location LIKE CONCAT('%', #{keyword}, '%')
+                  OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY created_at DESC, id DESC
+    </select>
+
 </mapper>

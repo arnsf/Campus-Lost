@@ -2,6 +2,7 @@ package com.itheima.found.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itheima.found.common.ErrorCode;
 import com.itheima.found.common.PageVO;
@@ -50,6 +51,8 @@ public class LostItemServiceImpl implements LostItemService {
     private static final int STATUS_CLAIMED = 1;
     /** 物品状态：已关闭 */
     private static final int STATUS_CLOSED = 2;
+    /** 物品状态：已归还（完成结案） */
+    private static final int STATUS_RETURNED = 3;
 
     private final LostItemMapper lostItemMapper;
     private final CategoryMapper categoryMapper;
@@ -97,6 +100,9 @@ public class LostItemServiceImpl implements LostItemService {
         checkOwner(item);
         if (item.getStatus() != null && item.getStatus() == STATUS_CLOSED) {
             throw new BusinessException(ErrorCode.ITEM_CLOSED, "该信息已关闭，请勿重复操作");
+        }
+        if (item.getStatus() != null && item.getStatus() == STATUS_RETURNED) {
+            throw new BusinessException(ErrorCode.ITEM_RETURNED, "该信息已归还结案，不可关闭");
         }
         if (item.getStatus() != null && item.getStatus() == STATUS_CLAIMED) {
             throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_ALLOWED, "该信息已认领，无需关闭");
@@ -174,6 +180,39 @@ public class LostItemServiceImpl implements LostItemService {
                         publisherNames.get(item.getUserId()), coverUrls.get(item.getId())))
                 .collect(Collectors.toList());
         return new PageVO<>(records, page.getTotal(), page.getCurrent(), page.getSize());
+    }
+
+    @Override
+    public PageVO<ItemVO> adminPage(Integer type, Integer status, Integer deleted, String keyword, long page, long size) {
+        if (!UserContext.isAdmin()) {
+            throw new BusinessException(403, "无权限操作");
+        }
+        long pageNo = page < 1 ? 1L : page;
+        long pageSize = size < 1 ? 10L : Math.min(size, 100L);
+
+        // 自定义 SQL 绕过逻辑删除，可查含已删除物品
+        IPage<LostItem> p = lostItemMapper.adminSelectPage(new Page<>(pageNo, pageSize), type, status, deleted, keyword);
+        List<LostItem> items = p.getRecords();
+
+        Set<Long> categoryIds = items.stream().map(LostItem::getCategoryId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> userIds = items.stream().map(LostItem::getUserId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> categoryNames = categoryIds.isEmpty() ? Collections.emptyMap()
+                : categoryMapper.selectBatchIds(categoryIds).stream()
+                .collect(Collectors.toMap(Category::getId, Category::getName));
+        Map<Long, String> publisherNames = principalService.resolveDisplayNames(userIds);
+        Map<Long, String> coverUrls = resolveCoverUrls(items);
+
+        List<ItemVO> records = items.stream()
+                .map(item -> {
+                    ItemVO vo = toVO(item, categoryNames.get(item.getCategoryId()),
+                            publisherNames.get(item.getUserId()), coverUrls.get(item.getId()));
+                    vo.setDeleted(item.getDeleted());
+                    return vo;
+                })
+                .collect(Collectors.toList());
+        return new PageVO<>(records, p.getTotal(), p.getCurrent(), p.getSize());
     }
 
     @Override
@@ -369,6 +408,7 @@ public class LostItemServiceImpl implements LostItemService {
         vo.setCreatedAt(item.getCreatedAt());
         vo.setUpdatedAt(item.getUpdatedAt());
         vo.setCoverUrl(coverUrl);
+        vo.setDeleted(item.getDeleted());
         return vo;
     }
 }
