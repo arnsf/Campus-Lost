@@ -71,12 +71,9 @@ watch(
   }
 )
 
+// 左上角「返回」固定回到首页，不走浏览器历史，避免编辑保存后返回又回到编辑页
 function goBack() {
-  if (window.history.state && window.history.state.back) {
-    router.back()
-  } else {
-    router.push('/')
-  }
+  router.push('/')
 }
 
 function openClaim() {
