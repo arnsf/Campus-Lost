@@ -32,7 +32,6 @@ function handleCommand(command) {
           <span class="brand-mark">寻</span>
           <span class="brand-text">
             <strong>校园失物招领</strong>
-            <small>Campus Lost &amp; Found</small>
           </span>
         </router-link>
 
@@ -141,12 +140,6 @@ function handleCommand(command) {
   color: #1f2937;
 }
 
-.brand-text small {
-  font-size: 11px;
-  color: #8a94a6;
-  letter-spacing: 0.3px;
-}
-
 .nav {
   flex: 1;
   border-bottom: none;
@@ -211,10 +204,6 @@ function handleCommand(command) {
 }
 
 @media (max-width: 900px) {
-  .brand-text small {
-    display: none;
-  }
-
   .header-inner {
     gap: 12px;
   }
