@@ -26,4 +26,6 @@ public final class ErrorCode {
     public static final int PASSWORD_INVALID = 1005;
     /** 信息已关闭 */
     public static final int ITEM_CLOSED = 1006;
+    /** 信息已归还（已完成结案） */
+    public static final int ITEM_RETURNED = 1007;
 }

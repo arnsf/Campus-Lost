@@ -50,6 +50,8 @@ public class LostItemServiceImpl implements LostItemService {
     private static final int STATUS_CLAIMED = 1;
     /** 物品状态：已关闭 */
     private static final int STATUS_CLOSED = 2;
+    /** 物品状态：已归还（完成结案） */
+    private static final int STATUS_RETURNED = 3;
 
     private final LostItemMapper lostItemMapper;
     private final CategoryMapper categoryMapper;
@@ -97,6 +99,9 @@ public class LostItemServiceImpl implements LostItemService {
         checkOwner(item);
         if (item.getStatus() != null && item.getStatus() == STATUS_CLOSED) {
             throw new BusinessException(ErrorCode.ITEM_CLOSED, "该信息已关闭，请勿重复操作");
+        }
+        if (item.getStatus() != null && item.getStatus() == STATUS_RETURNED) {
+            throw new BusinessException(ErrorCode.ITEM_RETURNED, "该信息已归还结案，不可关闭");
         }
         if (item.getStatus() != null && item.getStatus() == STATUS_CLAIMED) {
             throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_ALLOWED, "该信息已认领，无需关闭");

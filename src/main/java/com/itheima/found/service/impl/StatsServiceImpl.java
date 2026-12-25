@@ -28,6 +28,8 @@ public class StatsServiceImpl implements StatsService {
         long lost = count(1, null);
         long found = count(2, null);
         long claimed = count(null, 1);
+        long returned = count(null, 3);
+        long closed = count(null, 2);
 
         double successRate = 0.0;
         if (total > 0) {
@@ -36,7 +38,14 @@ public class StatsServiceImpl implements StatsService {
                     .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP)
                     .doubleValue();
         }
-        return new StatsVO(lost, found, claimed, total, successRate);
+        double returnRate = 0.0;
+        if (total > 0) {
+            returnRate = BigDecimal.valueOf(returned)
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP)
+                    .doubleValue();
+        }
+        return new StatsVO(lost, found, claimed, returned, closed, total, successRate, returnRate);
     }
 
     private long count(Integer type, Integer status) {

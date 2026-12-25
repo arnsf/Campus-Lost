@@ -148,3 +148,30 @@ CREATE TABLE `comment` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_parent_id` (`parent_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='留言表';
+
+-- ============================================================
+-- 表 8：item_return 归还记录表
+--   记录物品确认归还/找回的完整信息，便于管理员追溯与纠纷调解。
+--   冗余 item_title / publisher_user_id，即使物品被逻辑删除也能还原当时信息。
+--   一件物品最多一条归还记录（uk_item_id）。
+-- ============================================================
+DROP TABLE IF EXISTS `item_return`;
+CREATE TABLE `item_return` (
+  `id`                BIGINT       NOT NULL AUTO_INCREMENT COMMENT '归还记录ID',
+  `item_id`           BIGINT       NOT NULL COMMENT '物品ID，关联 lost_item.id（唯一）',
+  `item_title`        VARCHAR(100) NOT NULL COMMENT '物品标题（冗余，便于物品删除后追溯）',
+  `publisher_user_id` BIGINT       NOT NULL COMMENT '发布人用户ID（冗余）',
+  `claim_id`          BIGINT       DEFAULT NULL COMMENT '关联认领申请ID（无认领直接找回时为空）',
+  `returner_user_id`  BIGINT       DEFAULT NULL COMMENT '归还人用户ID（认领人；自行找回时为空）',
+  `confirmer_user_id` BIGINT       NOT NULL COMMENT '确认人用户ID（发布者或管理员）',
+  `return_time`       DATETIME     DEFAULT NULL COMMENT '实际归还/找回时间（发布者填写）',
+  `confirm_time`      DATETIME     NOT NULL COMMENT '确认入库时间',
+  `method`            VARCHAR(50)  DEFAULT NULL COMMENT '归还方式：线下交付/邮寄/其他',
+  `remark`            VARCHAR(500) DEFAULT NULL COMMENT '备注/凭证描述',
+  `created_at`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '记录创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_item_id` (`item_id`),
+  KEY `idx_returner_user_id` (`returner_user_id`),
+  KEY `idx_publisher_user_id` (`publisher_user_id`),
+  KEY `idx_confirm_time` (`confirm_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='归还记录表';
