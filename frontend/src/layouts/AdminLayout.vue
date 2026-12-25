@@ -17,7 +17,7 @@ function backHome() {
 
 function logout() {
   userStore.logout()
-  ElMessage.success('已退出登录')
+  ElMessage.success({ message: '已退出登录', duration: 800 })
   router.push('/login')
 }
 </script>

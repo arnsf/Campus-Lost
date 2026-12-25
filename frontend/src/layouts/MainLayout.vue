@@ -18,7 +18,7 @@ function handleCommand(command) {
     router.push('/admin')
   } else if (command === 'logout') {
     userStore.logout()
-    ElMessage.success('已退出登录')
+    ElMessage.success({ message: '已退出登录', duration: 800 })
     if (route.meta.requiresAuth) router.push('/')
   }
 }

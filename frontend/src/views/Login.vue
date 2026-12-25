@@ -44,7 +44,7 @@ async function submit() {
   loading.value = true
   try {
     const user = await userStore.login({ username: form.username.trim(), password: form.password })
-    ElMessage.success(`欢迎回来，${user.nickname || user.username}`)
+    ElMessage.success({ message: `欢迎回来，${user.nickname || user.username}`, duration: 800 })
     // 登录成功后统一回到首页（不再跳回登录前访问的受限页面）
     router.replace('/')
   } catch (e) {
