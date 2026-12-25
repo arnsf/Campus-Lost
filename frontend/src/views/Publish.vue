@@ -98,19 +98,21 @@ function beforeUpload(rawFile) {
   return true
 }
 
-async function handleUpload(options) {
+// 注意：这里不能用 async/await 声明。el-upload 会把 http-request 返回的 Promise 再当成
+// 上传结果调用一次 onSuccess(undefined)，会把刚写好的预览地址清空。
+function handleUpload(options) {
   const { file, onSuccess, onError } = options
-  try {
-    const url = await uploadImage(file)
-    onSuccess(url)
-  } catch (e) {
-    onError(e)
-  }
+  uploadImage(file)
+    // 后端返回 { url, path }，统一取相对路径 /upload/... 用于预览与提交
+    .then((res) => onSuccess(res.path))
+    .catch((err) => onError(err))
 }
 
-function handleSuccess(url, uploadFile) {
-  // 后端返回 /upload/yyyy/MM/xxx.ext，写入文件对象供提交时收集
-  uploadFile.url = url
+function handleSuccess(path, uploadFile) {
+  // 后端返回 /upload/yyyy/MM/xxx.ext，写入文件对象供预览与提交时收集
+  if (typeof path === 'string' && path.startsWith('/upload/')) {
+    uploadFile.url = path
+  }
 }
 
 function handleExceed() {
