@@ -45,8 +45,8 @@ async function submit() {
   try {
     const user = await userStore.login({ username: form.username.trim(), password: form.password })
     ElMessage.success(`欢迎回来，${user.nickname || user.username}`)
-    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/'
-    router.replace(redirect)
+    // 登录成功后统一回到首页（不再跳回登录前访问的受限页面）
+    router.replace('/')
   } catch (e) {
     // 错误提示已由请求拦截器统一处理
   } finally {
