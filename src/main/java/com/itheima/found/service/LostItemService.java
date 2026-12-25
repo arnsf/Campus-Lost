@@ -21,5 +21,11 @@ public interface LostItemService {
 
     PageVO<ItemVO> page(ItemQueryDTO query);
 
+    /**
+     * 管理员物品分页（含已删除），便于追溯被发布者删除的帖子。
+     * deleted：null 全部 / 0 未删 / 1 已删。
+     */
+    PageVO<ItemVO> adminPage(Integer type, Integer status, Integer deleted, String keyword, long page, long size);
+
     ItemDetailVO detail(Long id);
 }
