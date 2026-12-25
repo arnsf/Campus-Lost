@@ -22,10 +22,19 @@ const ratePercent = computed(() => {
   return Math.min(Math.max(rate, 0), 100)
 })
 
-const unclaimedCount = computed(() => {
-  const total = Number(stats.value?.totalCount || 0)
-  const claimed = Number(stats.value?.claimedCount || 0)
-  return Math.max(total - claimed, 0)
+const returnRatePercent = computed(() => {
+  const rate = Number(stats.value?.returnRate || 0)
+  return Math.min(Math.max(rate, 0), 100)
+})
+
+// 待认领 = 总数 - 已认领 - 已归还 - 已关闭
+const pendingCount = computed(() => {
+  const s = stats.value || {}
+  const total = Number(s.totalCount || 0)
+  const claimed = Number(s.claimedCount || 0)
+  const returned = Number(s.returnedCount || 0)
+  const closed = Number(s.closedCount || 0)
+  return Math.max(total - claimed - returned - closed, 0)
 })
 
 function formatRate(value) {
@@ -79,7 +88,7 @@ function renderClaimChart(s) {
     ...basePieOption,
     series: [
       {
-        name: '认领情况',
+        name: '处理状态',
         type: 'pie',
         radius: ['46%', '66%'],
         center: ['50%', '44%'],
@@ -88,8 +97,10 @@ function renderClaimChart(s) {
         label: { color: '#374151', fontSize: 12, formatter: '{b}\n{c} 条' },
         labelLine: { length: 10, length2: 10, lineStyle: { color: '#cbd5e1' } },
         data: [
+          { value: pendingCount.value, name: '待认领', itemStyle: { color: '#c9d7f8' } },
           { value: Number(s.claimedCount || 0), name: '已认领', itemStyle: { color: '#f59e0b' } },
-          { value: unclaimedCount.value, name: '未认领', itemStyle: { color: '#c9d7f8' } }
+          { value: Number(s.returnedCount || 0), name: '已归还', itemStyle: { color: '#12b76a' } },
+          { value: Number(s.closedCount || 0), name: '已关闭', itemStyle: { color: '#9ca3af' } }
         ]
       }
     ]
@@ -187,22 +198,57 @@ onBeforeUnmount(() => {
             <span class="stat-sub">状态为「已认领」</span>
           </div>
         </div>
+        <div class="stat-card">
+          <div class="stat-icon teal"><el-icon><Finished /></el-icon></div>
+          <div class="stat-main">
+            <span class="stat-label">已归还数</span>
+            <strong class="stat-value">{{ stats?.returnedCount ?? '-' }}</strong>
+            <span class="stat-sub">状态为「已归还」（已结案）</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon gray"><el-icon><CircleClose /></el-icon></div>
+          <div class="stat-main">
+            <span class="stat-label">已关闭数</span>
+            <strong class="stat-value">{{ stats?.closedCount ?? '-' }}</strong>
+            <span class="stat-sub">状态为「已关闭」</span>
+          </div>
+        </div>
       </div>
 
-      <el-card shadow="never" class="rate-card">
-        <div class="rate-head">
-          <div>
-            <h2>认领成功率</h2>
-            <p>已认领数 / 总信息数 × 100%，保留两位小数</p>
+      <div class="rate-grid">
+        <el-card shadow="never" class="rate-card">
+          <div class="rate-head">
+            <div>
+              <h2>认领成功率</h2>
+              <p>已认领数 / 总信息数 × 100%，保留两位小数</p>
+            </div>
+            <strong class="rate-value">{{ formatRate(stats?.successRate) }}</strong>
           </div>
-          <strong class="rate-value">{{ formatRate(stats?.successRate) }}</strong>
-        </div>
-        <el-progress :percentage="ratePercent" :stroke-width="12" :show-text="false" color="#12b76a" />
-        <div class="rate-meta">
-          <span>已认领 {{ stats?.claimedCount ?? 0 }} 条</span>
-          <span>未认领 {{ unclaimedCount }} 条</span>
-        </div>
-      </el-card>
+          <el-progress :percentage="ratePercent" :stroke-width="12" :show-text="false" color="#12b76a" />
+          <div class="rate-meta">
+            <span>已认领 {{ stats?.claimedCount ?? 0 }} 条</span>
+            <span>已归还 {{ stats?.returnedCount ?? 0 }} 条</span>
+            <span>待认领 {{ pendingCount }} 条</span>
+          </div>
+        </el-card>
+
+        <el-card shadow="never" class="rate-card">
+          <div class="rate-head">
+            <div>
+              <h2>归还率</h2>
+              <p>已归还数 / 总信息数 × 100%，保留两位小数</p>
+            </div>
+            <strong class="rate-value return">{{ formatRate(stats?.returnRate) }}</strong>
+          </div>
+          <el-progress :percentage="returnRatePercent" :stroke-width="12" :show-text="false" color="#0ea5b7" />
+          <div class="rate-meta">
+            <span>已归还 {{ stats?.returnedCount ?? 0 }} 条</span>
+            <span>已关闭 {{ stats?.closedCount ?? 0 }} 条</span>
+            <span>总信息 {{ stats?.totalCount ?? 0 }} 条</span>
+          </div>
+        </el-card>
+      </div>
 
       <div class="chart-grid">
         <el-card shadow="never" class="chart-card">
@@ -217,8 +263,8 @@ onBeforeUnmount(() => {
         <el-card shadow="never" class="chart-card">
           <template #header>
             <div class="chart-head">
-              <h2>认领情况</h2>
-              <span>已认领 / 未认领</span>
+              <h2>处理状态分布</h2>
+              <span>待认领 / 已认领 / 已归还 / 已关闭</span>
             </div>
           </template>
           <div ref="claimChartRef" class="chart"></div>
@@ -257,7 +303,7 @@ onBeforeUnmount(() => {
 
 .stat-cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -302,6 +348,16 @@ onBeforeUnmount(() => {
   color: #f59e0b;
 }
 
+.stat-icon.teal {
+  background: #e6f7fa;
+  color: #0ea5b7;
+}
+
+.stat-icon.gray {
+  background: #f1f3f7;
+  color: #6b7280;
+}
+
 .stat-main {
   display: flex;
   flex-direction: column;
@@ -327,6 +383,12 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .rate-card {
@@ -359,6 +421,10 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: #12b76a;
   line-height: 1;
+}
+
+.rate-value.return {
+  color: #0ea5b7;
 }
 
 .rate-meta {
@@ -410,7 +476,8 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 860px) {
-  .chart-grid {
+  .chart-grid,
+  .rate-grid {
     grid-template-columns: 1fr;
   }
 }

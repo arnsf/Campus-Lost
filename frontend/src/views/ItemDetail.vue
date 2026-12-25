@@ -4,11 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getItem, deleteItem } from '../api/item'
 import { getMyClaims } from '../api/claim'
+import { getItemReturn } from '../api/return'
 import { useUserStore } from '../stores/user'
 import { typeLabel, typeColor, statusLabel, statusColor, categoryName } from '../utils/dict'
 import { formatDateTime } from '../utils/format'
 import ClaimDialog from '../components/ClaimDialog.vue'
 import ClaimAuditDialog from '../components/ClaimAuditDialog.vue'
+import ReturnConfirmDialog from '../components/ReturnConfirmDialog.vue'
 import CommentSection from '../components/CommentSection.vue'
 
 const route = useRoute()
@@ -21,7 +23,9 @@ const notFound = ref(false)
 const activeImage = ref(0)
 const claimDialogVisible = ref(false)
 const auditDialogVisible = ref(false)
+const returnDialogVisible = ref(false)
 const myClaims = ref([])
+const returnRecord = ref(null)
 
 const itemId = computed(() => Number(route.params.id))
 const images = computed(() => item.value?.images || [])
@@ -29,6 +33,11 @@ const isOwner = computed(() => !!item.value && userStore.profile?.id === item.va
 const canManage = computed(() => isOwner.value || userStore.isAdmin)
 const myClaim = computed(() => myClaims.value.find((c) => c.itemId === item.value?.id) || null)
 const categoryText = computed(() => item.value?.categoryName || categoryName(item.value?.categoryId))
+// 待认领/已认领 可确认归还/找回（已关闭、已归还不可以）
+const canConfirmReturn = computed(
+  () => canManage.value && !!item.value && (item.value.status === 0 || item.value.status === 1)
+)
+const returnActionLabel = computed(() => (item.value?.type === 1 ? '已找回，确认归还' : '确认归还'))
 
 async function loadMyClaims() {
   if (!userStore.isLogin) {
@@ -46,8 +55,13 @@ async function loadMyClaims() {
 async function fetchDetail(silent = false) {
   if (!silent) loading.value = true
   try {
-    const [detail] = await Promise.all([getItem(itemId.value), loadMyClaims()])
+    const [detail, ret] = await Promise.all([
+      getItem(itemId.value),
+      getItemReturn(itemId.value).catch(() => null),
+      loadMyClaims()
+    ])
     item.value = detail
+    returnRecord.value = ret || null
     notFound.value = false
     if (activeImage.value >= (detail.images?.length || 0)) activeImage.value = 0
   } catch (e) {
@@ -66,6 +80,7 @@ watch(
   (val) => {
     if (val) {
       activeImage.value = 0
+      returnRecord.value = null
       fetchDetail()
     }
   }
@@ -213,30 +228,60 @@ async function removeItem() {
                 </template>
                 <template v-else>
                   <el-alert
-                    :type="item.status === 1 ? 'success' : 'info'"
+                    :type="item.status === 3 ? 'success' : item.status === 1 ? 'success' : 'info'"
                     :closable="false"
                     show-icon
-                    :title="item.status === 1 ? '该物品已被认领' : '该信息已关闭'"
-                    :description="item.status === 1 ? '已认领的物品不再接受新的认领申请。' : '该信息已关闭，不再接受认领申请。'"
+                    :title="
+                      item.status === 3 ? '该物品已归还' : item.status === 1 ? '该物品已被认领' : '该信息已关闭'
+                    "
+                    :description="
+                      item.status === 3
+                        ? '物品已完成归还，信息已结案，不再接受新的认领申请。'
+                        : item.status === 1
+                          ? '已认领的物品不再接受新的认领申请。'
+                          : '该信息已关闭，不再接受认领申请。'
+                    "
                   />
                 </template>
               </template>
 
               <!-- 寻物启事：非发布者视角 -->
-              <el-alert
-                v-else-if="item.type === 1 && !canManage"
-                type="info"
-                :closable="false"
-                show-icon
-                title="这是一条寻物启事"
-                description="如果你捡到了这件物品，请通过上方联系方式直接联系发布者。"
-              />
+              <template v-else-if="item.type === 1 && !canManage">
+                <el-alert
+                  v-if="item.status === 3"
+                  type="success"
+                  :closable="false"
+                  show-icon
+                  title="发布者已确认找回"
+                  description="该寻物启事已完成结案，物品已找回。"
+                />
+                <el-alert
+                  v-else-if="item.status === 2"
+                  type="info"
+                  :closable="false"
+                  show-icon
+                  title="该信息已关闭"
+                  description="发布者已关闭这条寻物启事，不再接受线索。"
+                />
+                <el-alert
+                  v-else
+                  type="info"
+                  :closable="false"
+                  show-icon
+                  title="这是一条寻物启事"
+                  description="如果你捡到了这件物品，请通过上方联系方式直接联系发布者。"
+                />
+              </template>
 
               <!-- 发布者 / 管理员操作区 -->
               <div v-if="canManage" class="manage-actions">
                 <el-button v-if="item.type === 2" type="primary" @click="auditDialogVisible = true">
                   <el-icon><List /></el-icon>
                   <span>认领申请</span>
+                </el-button>
+                <el-button v-if="canConfirmReturn" type="success" @click="returnDialogVisible = true">
+                  <el-icon><CircleCheck /></el-icon>
+                  <span>{{ returnActionLabel }}</span>
                 </el-button>
                 <el-button @click="router.push(`/publish/${item.id}`)">
                   <el-icon><Edit /></el-icon>
@@ -252,6 +297,22 @@ async function removeItem() {
           <h2>详细描述</h2>
           <p v-if="item.description" class="desc-text">{{ item.description }}</p>
           <p v-else class="desc-text muted">发布者没有填写详细描述</p>
+        </div>
+
+        <div v-if="returnRecord" class="return-block">
+          <h2>归还记录</h2>
+          <el-descriptions :column="2" border size="small" class="return-desc">
+            <el-descriptions-item label="归还人">
+              {{ returnRecord.returnerName || '发布者自行找回 / 归还' }}
+            </el-descriptions-item>
+            <el-descriptions-item label="确认人">{{ returnRecord.confirmerName || '—' }}</el-descriptions-item>
+            <el-descriptions-item :label="item.type === 1 ? '找回时间' : '归还时间'">
+              {{ formatDateTime(returnRecord.returnTime) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="确认时间">{{ formatDateTime(returnRecord.confirmTime) }}</el-descriptions-item>
+            <el-descriptions-item label="归还方式" :span="2">{{ returnRecord.method || '未填写' }}</el-descriptions-item>
+            <el-descriptions-item label="备注" :span="2">{{ returnRecord.remark || '无' }}</el-descriptions-item>
+          </el-descriptions>
         </div>
       </el-card>
 
@@ -274,6 +335,13 @@ async function removeItem() {
         :item-id="item.id"
         :item-title="item.title"
         @changed="() => fetchDetail(true)"
+      />
+      <ReturnConfirmDialog
+        v-model="returnDialogVisible"
+        :item-id="item.id"
+        :item-type="item.type"
+        :item-title="item.title"
+        @confirmed="() => fetchDetail(true)"
       />
     </template>
   </div>
@@ -431,11 +499,24 @@ async function removeItem() {
   border-top: 1px solid #f0f2f6;
 }
 
-.desc-block h2 {
+.return-block {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid #f0f2f6;
+}
+
+.desc-block h2,
+.return-block h2 {
   margin: 0 0 12px;
   font-size: 16px;
   font-weight: 500;
   color: #1f2937;
+}
+
+.return-desc :deep(.el-descriptions__label) {
+  width: 96px;
+  color: #8a94a6;
+  font-weight: 400;
 }
 
 .desc-text {

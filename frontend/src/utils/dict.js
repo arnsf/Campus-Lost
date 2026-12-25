@@ -7,7 +7,8 @@ export const ITEM_TYPE = {
 export const ITEM_STATUS = {
   0: { label: '待认领', color: 'warning' },
   1: { label: '已认领', color: 'success' },
-  2: { label: '已关闭', color: 'info' }
+  2: { label: '已关闭', color: 'info' },
+  3: { label: '已归还', color: 'primary' }
 }
 
 export const CLAIM_STATUS = {

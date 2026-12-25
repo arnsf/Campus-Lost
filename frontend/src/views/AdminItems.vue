@@ -132,6 +132,7 @@ onMounted(() => {
         <el-option label="待认领" :value="0" />
         <el-option label="已认领" :value="1" />
         <el-option label="已关闭" :value="2" />
+        <el-option label="已归还" :value="3" />
       </el-select>
       <el-button @click="resetFilters">重置</el-button>
     </div>
