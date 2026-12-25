@@ -166,9 +166,12 @@ public class LostItemServiceImpl implements LostItemService {
                 .collect(Collectors.toMap(Category::getId, Category::getName));
         // 发布人可能是普通用户也可能是管理员，统一走身份服务批量解析
         Map<Long, String> publisherNames = principalService.resolveDisplayNames(userIds);
+        // 批量取封面图：每件物品第一张图片，避免逐条查询（N+1）
+        Map<Long, String> coverUrls = resolveCoverUrls(items);
 
         List<ItemVO> records = items.stream()
-                .map(item -> toVO(item, categoryNames.get(item.getCategoryId()), publisherNames.get(item.getUserId())))
+                .map(item -> toVO(item, categoryNames.get(item.getCategoryId()),
+                        publisherNames.get(item.getUserId()), coverUrls.get(item.getId())))
                 .collect(Collectors.toList());
         return new PageVO<>(records, page.getTotal(), page.getCurrent(), page.getSize());
     }
@@ -239,6 +242,37 @@ public class LostItemServiceImpl implements LostItemService {
             throw new BusinessException(400, "图片路径不合法");
         }
         return path;
+    }
+
+    /**
+     * 批量解析每件物品的封面图（第一张，sort 升序、id 升序取最早一张），
+     * 与 detail() 的排序规则保持一致，避免列表与详情首图不一致。
+     */
+    private Map<Long, String> resolveCoverUrls(List<LostItem> items) {
+        Set<Long> itemIds = items.stream().map(LostItem::getId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (itemIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ItemImage> images = itemImageMapper.selectList(new LambdaQueryWrapper<ItemImage>()
+                .in(ItemImage::getItemId, itemIds)
+                .orderByAsc(ItemImage::getSort)
+                .orderByAsc(ItemImage::getId));
+        Map<Long, String> covers = new java.util.HashMap<>();
+        for (ItemImage img : images) {
+            covers.putIfAbsent(img.getItemId(), img.getUrl());
+        }
+        return covers;
+    }
+
+    /** 单件物品的第一张图片路径（无图片返回 null） */
+    private String firstImageUrl(Long itemId) {
+        List<ItemImage> images = itemImageMapper.selectList(new LambdaQueryWrapper<ItemImage>()
+                .eq(ItemImage::getItemId, itemId)
+                .orderByAsc(ItemImage::getSort)
+                .orderByAsc(ItemImage::getId)
+                .last("LIMIT 1"));
+        return images.isEmpty() ? null : images.get(0).getUrl();
     }
 
     private void saveImages(Long itemId, List<String> imageUrls) {
@@ -315,10 +349,10 @@ public class LostItemServiceImpl implements LostItemService {
     private ItemVO toVO(LostItem item) {
         Category category = item.getCategoryId() == null ? null : categoryMapper.selectById(item.getCategoryId());
         String publisherName = item.getUserId() == null ? null : principalService.displayName(item.getUserId());
-        return toVO(item, category == null ? null : category.getName(), publisherName);
+        return toVO(item, category == null ? null : category.getName(), publisherName, firstImageUrl(item.getId()));
     }
 
-    private ItemVO toVO(LostItem item, String categoryName, String publisherName) {
+    private ItemVO toVO(LostItem item, String categoryName, String publisherName, String coverUrl) {
         ItemVO vo = new ItemVO();
         vo.setId(item.getId());
         vo.setType(item.getType());
@@ -334,6 +368,7 @@ public class LostItemServiceImpl implements LostItemService {
         vo.setPublisherName(publisherName);
         vo.setCreatedAt(item.getCreatedAt());
         vo.setUpdatedAt(item.getUpdatedAt());
+        vo.setCoverUrl(coverUrl);
         return vo;
     }
 }

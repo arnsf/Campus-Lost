@@ -50,4 +50,7 @@ public class ItemVO {
 
     @Schema(description = "更新时间")
     private LocalDateTime updatedAt;
+
+    @Schema(description = "封面图访问路径（该信息第一张图片的相对路径，无图片为 null）")
+    private String coverUrl;
 }

@@ -108,7 +108,8 @@ CREATE TABLE `item_image` (
   `sort`       INT          NOT NULL DEFAULT 0 COMMENT '展示顺序',
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
   PRIMARY KEY (`id`),
-  KEY `idx_item_id` (`item_id`)
+  KEY `idx_item_id` (`item_id`),
+  KEY `idx_item_id_sort_id` (`item_id`, `sort`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='图片表';
 
 -- ============================================================
