@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { typeLabel, typeColor, statusLabel, statusColor, categoryName } from '../utils/dict'
 import { formatDateTime } from '../utils/format'
@@ -10,7 +10,7 @@ const props = defineProps({
 
 const router = useRouter()
 
-// 后端列表接口 ItemVO 不返回图片，按分类展示占位图标
+// 列表接口返回 coverUrl（首图相对路径 /upload/...），无图时按分类展示占位图标
 const CATEGORY_ICONS = {
   1: 'Postcard',
   2: 'Key',
@@ -23,6 +23,17 @@ const CATEGORY_ICONS = {
 const icon = computed(() => CATEGORY_ICONS[props.item.categoryId] || 'Box')
 const categoryText = computed(() => props.item.categoryName || categoryName(props.item.categoryId))
 
+// 封面图加载失败（文件被清理、网络异常等）时回退到分类占位图标
+const coverFailed = ref(false)
+watch(
+  () => props.item.coverUrl,
+  () => {
+    coverFailed.value = false
+  }
+)
+const coverUrl = computed(() => props.item.coverUrl || '')
+const showCover = computed(() => !!coverUrl.value && !coverFailed.value)
+
 function goDetail() {
   router.push(`/items/${props.item.id}`)
 }
@@ -31,7 +42,15 @@ function goDetail() {
 <template>
   <article class="item-card" @click="goDetail">
     <div class="cover">
-      <div class="cover-empty">
+      <img
+        v-if="showCover"
+        class="cover-img"
+        :src="coverUrl"
+        :alt="item.title || '物品图片'"
+        loading="lazy"
+        @error="coverFailed = true"
+      />
+      <div v-else class="cover-empty">
         <el-icon><component :is="icon" /></el-icon>
         <span>{{ categoryText }}</span>
       </div>
@@ -83,7 +102,20 @@ function goDetail() {
 .cover {
   position: relative;
   height: 150px;
+  overflow: hidden;
   background: linear-gradient(135deg, #eef3ff 0%, #e6edfb 100%);
+}
+
+.cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.item-card:hover .cover-img {
+  transform: scale(1.04);
 }
 
 .cover-empty {
