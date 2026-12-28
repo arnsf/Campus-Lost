@@ -51,7 +51,7 @@ function logout() {
         </el-menu-item>
         <el-menu-item index="/admin/returns">
           <el-icon><Finished /></el-icon>
-          <span>归还流水</span>
+          <span>归还记录</span>
         </el-menu-item>
       </el-menu>
       <div class="aside-footer">

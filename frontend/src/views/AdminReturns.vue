@@ -54,7 +54,7 @@ onMounted(load)
     <template #header>
       <div class="head">
         <div>
-          <h1>归还流水</h1>
+          <h1>归还记录</h1>
           <p class="sub">共 {{ total }} 条归还/找回记录（按确认时间倒序）</p>
         </div>
         <el-button @click="load">

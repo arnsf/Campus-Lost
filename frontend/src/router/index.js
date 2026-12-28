@@ -92,7 +92,7 @@ const routes = [
         path: 'returns',
         name: 'admin-returns',
         component: () => import('../views/AdminReturns.vue'),
-        meta: { title: '归还流水', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/returns' }
+        meta: { title: '归还记录', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/returns' }
       },
       {
         path: 'stats',
