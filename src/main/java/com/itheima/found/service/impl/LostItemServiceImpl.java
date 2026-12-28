@@ -123,6 +123,7 @@ public class LostItemServiceImpl implements LostItemService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         LostItem item = getExisting(id);
         checkOwner(item);

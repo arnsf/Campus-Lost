@@ -37,7 +37,7 @@ public class LostItem {
     /** 丢失/拾获时间 */
     private LocalDateTime eventTime;
 
-    /** 状态：0 待认领 / 1 已认领 / 2 已关闭 */
+    /** 状态：0 待认领 / 1 已认领 / 2 已关闭 / 3 已归还 */
     private Integer status;
 
     private String contact;

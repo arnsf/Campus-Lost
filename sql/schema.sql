@@ -84,7 +84,7 @@ CREATE TABLE `lost_item` (
   `category_id` BIGINT       NOT NULL COMMENT '分类，关联 category.id',
   `location`    VARCHAR(100) NOT NULL COMMENT '丢失 / 拾获地点',
   `event_time`  DATETIME     DEFAULT NULL COMMENT '丢失 / 拾获时间',
-  `status`      TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0 待认领 / 1 已认领 / 2 已关闭',
+  `status`      TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0 待认领 / 1 已认领 / 2 已关闭 / 3 已归还',
   `contact`     VARCHAR(100) DEFAULT NULL COMMENT '联系方式',
   `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',
   `updated_at`  DATETIME     DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

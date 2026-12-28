@@ -33,7 +33,7 @@ public class ItemVO {
     @Schema(description = "丢失 / 拾获时间")
     private LocalDateTime eventTime;
 
-    @Schema(description = "状态：0 待认领 / 1 已认领 / 2 已关闭")
+    @Schema(description = "状态：0 待认领 / 1 已认领 / 2 已关闭 / 3 已归还")
     private Integer status;
 
     @Schema(description = "联系方式")

@@ -16,7 +16,7 @@ public class ItemQueryDTO {
     @Schema(description = "分类ID")
     private Long categoryId;
 
-    @Schema(description = "状态：0 待认领 / 1 已认领 / 2 已关闭")
+    @Schema(description = "状态：0 待认领 / 1 已认领 / 2 已关闭 / 3 已归还")
     private Integer status;
 
     @Schema(description = "页码，从 1 开始，默认 1", example = "1")

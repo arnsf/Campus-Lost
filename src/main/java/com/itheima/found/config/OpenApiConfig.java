@@ -15,8 +15,8 @@ import java.util.List;
 /**
  * 接口文档配置（Knife4j / springdoc）。
  * <p>
- * 前后端分离要点：文档中填写的服务器地址由配置项 server.base-url 决定，
- * 默认按当前请求自动推导，前端同学点「调试」即可直接联调。
+ * 前后端分离要点：文档中填写的服务器地址由配置项 app.base-url 决定，
+ * 留空则不在文档里写死服务器地址，前端同学点「调试」时使用当前访问地址即可。
  */
 @Configuration
 public class OpenApiConfig {

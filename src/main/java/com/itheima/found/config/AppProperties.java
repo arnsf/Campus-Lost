@@ -27,7 +27,12 @@ public class AppProperties {
 
     @Data
     public static class Admin {
-        /** 管理员 id 起始段，sys_admin 的 id 从 100001 起，与 sys_user id 空间不重叠 */
+        /**
+         * 管理员 id 起始段（预留配置，当前代码未读取）。
+         * <p>
+         * 注意：真正让管理员 id 从 100001 开始的是建表脚本 schema.sql 中的
+         * AUTO_INCREMENT = 100001，不是这里的字段；admin.id-base 仅为后续扩展保留。
+         */
         private long idBase = 100000L;
     }
 }

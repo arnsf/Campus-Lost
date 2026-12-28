@@ -20,9 +20,9 @@ public final class ErrorCode {
     public static final int DUPLICATE_CLAIM = 1002;
     /** 物品当前状态不允许该操作（已认领 / 已关闭） */
     public static final int ITEM_STATUS_NOT_ALLOWED = 1003;
-    /** 用户名格式不正确 */
+    /** 用户名格式不正确（预留：当前由参数校验统一返回 400 + 校验提示，未使用此码） */
     public static final int USERNAME_INVALID = 1004;
-    /** 密码格式不正确 */
+    /** 密码格式不正确（预留：当前由参数校验统一返回 400 + 校验提示，未使用此码） */
     public static final int PASSWORD_INVALID = 1005;
     /** 信息已关闭 */
     public static final int ITEM_CLOSED = 1006;
