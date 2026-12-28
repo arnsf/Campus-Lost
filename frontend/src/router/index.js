@@ -11,6 +11,12 @@ const routes = [
     meta: { title: '登录', guestOnly: true }
   },
   {
+    path: '/register',
+    name: 'register',
+    component: () => import('../views/Register.vue'),
+    meta: { title: '注册', guestOnly: true }
+  },
+  {
     path: '/',
     component: MainLayout,
     children: [
@@ -75,6 +81,18 @@ const routes = [
         name: 'admin-categories',
         component: () => import('../views/AdminCategories.vue'),
         meta: { title: '分类管理', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/categories' }
+      },
+      {
+        path: 'claims',
+        name: 'admin-claims',
+        component: () => import('../views/AdminClaims.vue'),
+        meta: { title: '认领管理', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/claims' }
+      },
+      {
+        path: 'returns',
+        name: 'admin-returns',
+        component: () => import('../views/AdminReturns.vue'),
+        meta: { title: '归还流水', requiresAuth: true, requiresAdmin: true, activeMenu: '/admin/returns' }
       },
       {
         path: 'stats',

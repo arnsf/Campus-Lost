@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { login as loginApi, getMe } from '../api/auth'
+import { login as loginApi, register as registerApi, getMe } from '../api/auth'
 import { TOKEN_KEY } from '../api/request'
 
 export const useUserStore = defineStore('user', {
@@ -16,11 +16,19 @@ export const useUserStore = defineStore('user', {
   actions: {
     async login(form) {
       const data = await loginApi(form)
+      this.applyAuth(data)
+      return data.user
+    },
+    async register(form) {
+      const data = await registerApi(form)
+      this.applyAuth(data)
+      return data.user
+    },
+    applyAuth(data) {
       this.token = data.token
       this.profile = data.user
       this.loaded = true
       localStorage.setItem(TOKEN_KEY, data.token)
-      return data.user
     },
     async fetchMe() {
       if (!this.token) return null

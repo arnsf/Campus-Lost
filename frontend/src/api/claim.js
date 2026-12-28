@@ -11,3 +11,6 @@ export const getItemClaims = (itemId) => request.get(`/items/${itemId}/claims`)
 
 // 审核认领申请：body { status: 1 通过 / 2 拒绝, rejectReason }
 export const auditClaim = (id, data) => request.put(`/claims/${id}/audit`, data)
+
+// 管理员：认领申请分页流水（status 可选 0/1/2，keyword 匹配物品标题或申请理由）
+export const getAdminClaims = (params) => request.get('/admin/claims', { params })

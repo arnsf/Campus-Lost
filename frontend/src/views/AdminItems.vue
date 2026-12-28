@@ -2,8 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getItems, deleteItem } from '../api/item'
-import { getAllCategories } from '../api/category'
+import { getAdminItems, deleteItem } from '../api/item'
 import { typeLabel, typeColor, statusLabel, statusColor, categoryName } from '../utils/dict'
 import { formatDateTime } from '../utils/format'
 
@@ -12,12 +11,11 @@ const router = useRouter()
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
-const categories = ref([])
 const filters = reactive({
   keyword: '',
   type: '',
-  categoryId: '',
   status: '',
+  deleted: '',
   page: 1,
   size: 10
 })
@@ -28,9 +26,9 @@ async function load() {
     const params = { page: filters.page, size: filters.size }
     if (filters.keyword.trim()) params.keyword = filters.keyword.trim()
     if (filters.type !== '') params.type = filters.type
-    if (filters.categoryId !== '') params.categoryId = filters.categoryId
     if (filters.status !== '') params.status = filters.status
-    const data = await getItems(params)
+    if (filters.deleted !== '') params.deleted = filters.deleted
+    const data = await getAdminItems(params)
     list.value = data.records || []
     total.value = data.total || 0
   } catch (e) {
@@ -38,14 +36,6 @@ async function load() {
     total.value = 0
   } finally {
     loading.value = false
-  }
-}
-
-async function loadCategories() {
-  try {
-    categories.value = await getAllCategories()
-  } catch (e) {
-    categories.value = []
   }
 }
 
@@ -57,8 +47,8 @@ function search() {
 function resetFilters() {
   filters.keyword = ''
   filters.type = ''
-  filters.categoryId = ''
   filters.status = ''
+  filters.deleted = ''
   filters.page = 1
   load()
 }
@@ -89,10 +79,7 @@ async function remove(item) {
   }
 }
 
-onMounted(() => {
-  loadCategories()
-  load()
-})
+onMounted(load)
 </script>
 
 <template>
@@ -101,7 +88,7 @@ onMounted(() => {
       <div class="head">
         <div>
           <h1>信息管理</h1>
-          <p class="sub">共 {{ total }} 条信息（逻辑删除的信息不在列表中）</p>
+          <p class="sub">共 {{ total }} 条信息（管理员视图，可按删除状态筛选并追溯已删除信息）</p>
         </div>
         <el-button @click="load">
           <el-icon><Refresh /></el-icon>
@@ -125,23 +112,26 @@ onMounted(() => {
         <el-option label="寻物启事" :value="1" />
         <el-option label="失物招领" :value="2" />
       </el-select>
-      <el-select v-model="filters.categoryId" placeholder="全部分类" clearable class="sel" @change="search">
-        <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
-      </el-select>
       <el-select v-model="filters.status" placeholder="全部状态" clearable class="sel" @change="search">
         <el-option label="待认领" :value="0" />
         <el-option label="已认领" :value="1" />
         <el-option label="已关闭" :value="2" />
         <el-option label="已归还" :value="3" />
       </el-select>
+      <el-select v-model="filters.deleted" placeholder="删除状态" clearable class="sel" @change="search">
+        <el-option label="未删除" :value="0" />
+        <el-option label="已删除" :value="1" />
+      </el-select>
       <el-button @click="resetFilters">重置</el-button>
     </div>
 
     <el-table v-loading="loading" :data="list" empty-text="暂无信息">
       <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column label="标题" min-width="220">
+      <el-table-column label="标题" min-width="240">
         <template #default="{ row }">
-          <span class="link" @click="router.push(`/items/${row.id}`)">{{ row.title }}</span>
+          <span v-if="row.deleted === 1" class="deleted-title">{{ row.title }}</span>
+          <span v-else class="link" @click="router.push(`/items/${row.id}`)">{{ row.title }}</span>
+          <el-tag v-if="row.deleted === 1" type="danger" effect="plain" size="small" class="deleted-tag">已删除</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="类型" width="110">
@@ -164,9 +154,14 @@ onMounted(() => {
       </el-table-column>
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="router.push(`/items/${row.id}`)">查看</el-button>
-          <el-button link type="primary" size="small" @click="router.push(`/publish/${row.id}`)">编辑</el-button>
-          <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+          <template v-if="row.deleted === 1">
+            <span class="muted">已删除，仅追溯</span>
+          </template>
+          <template v-else>
+            <el-button link type="primary" size="small" @click="router.push(`/items/${row.id}`)">查看</el-button>
+            <el-button link type="primary" size="small" @click="router.push(`/publish/${row.id}`)">编辑</el-button>
+            <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+          </template>
         </template>
       </el-table-column>
     </el-table>
@@ -227,6 +222,20 @@ onMounted(() => {
 
 .link:hover {
   text-decoration: underline;
+}
+
+.deleted-title {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.deleted-tag {
+  margin-left: 8px;
+}
+
+.muted {
+  font-size: 12px;
+  color: #9ca3af;
 }
 
 .pager {

@@ -77,7 +77,7 @@ async function submit() {
       <section class="auth-form">
         <div class="form-head">
           <h2>欢迎登录</h2>
-          <p>暂未开放注册，请使用下方演示账号登录</p>
+          <p>还没有账号？<router-link to="/register" class="register-link">立即注册</router-link>，或使用下方演示账号登录</p>
         </div>
 
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @submit.prevent>
@@ -233,6 +233,16 @@ async function submit() {
   margin: 0;
   font-size: 13px;
   color: #8a94a6;
+}
+
+.register-link {
+  color: #2456d8;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.register-link:hover {
+  text-decoration: underline;
 }
 
 .submit-btn {

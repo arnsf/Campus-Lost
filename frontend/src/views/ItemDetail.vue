@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getItem, deleteItem } from '../api/item'
+import { getItem, deleteItem, closeItem } from '../api/item'
 import { getMyClaims } from '../api/claim'
 import { getItemReturn } from '../api/return'
 import { useUserStore } from '../stores/user'
@@ -98,6 +98,29 @@ function openClaim() {
     return
   }
   claimDialogVisible.value = true
+}
+
+async function closeItemAction() {
+  try {
+    await ElMessageBox.confirm(
+      '关闭后该信息将标记为「已关闭」，不再接受认领申请，且该信息下待审核的认领申请会被自动拒绝。确定关闭吗？',
+      '关闭信息',
+      {
+        type: 'warning',
+        confirmButtonText: '确定关闭',
+        cancelButtonText: '取消'
+      }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await closeItem(item.value.id)
+    ElMessage.success('信息已关闭')
+    await fetchDetail(true)
+  } catch (e) {
+    // 错误提示已由拦截器统一处理
+  }
 }
 
 async function removeItem() {
@@ -282,6 +305,10 @@ async function removeItem() {
                 <el-button v-if="canConfirmReturn" type="success" @click="returnDialogVisible = true">
                   <el-icon><CircleCheck /></el-icon>
                   <span>{{ returnActionLabel }}</span>
+                </el-button>
+                <el-button v-if="canManage && item.status === 0" type="warning" plain @click="closeItemAction">
+                  <el-icon><CircleClose /></el-icon>
+                  <span>关闭信息</span>
                 </el-button>
                 <el-button @click="router.push(`/publish/${item.id}`)">
                   <el-icon><Edit /></el-icon>

@@ -45,6 +45,14 @@ function logout() {
           <el-icon><Menu /></el-icon>
           <span>分类管理</span>
         </el-menu-item>
+        <el-menu-item index="/admin/claims">
+          <el-icon><Tickets /></el-icon>
+          <span>认领管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/returns">
+          <el-icon><Finished /></el-icon>
+          <span>归还流水</span>
+        </el-menu-item>
       </el-menu>
       <div class="aside-footer">
         <el-button text @click="backHome">

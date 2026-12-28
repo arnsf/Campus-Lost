@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getAllItems, deleteItem } from '../api/item'
+import { getAllItems, deleteItem, closeItem } from '../api/item'
 import { useUserStore } from '../stores/user'
 import { typeLabel, typeColor, statusLabel, statusColor, categoryName } from '../utils/dict'
 import { formatDateTime } from '../utils/format'
@@ -52,6 +52,29 @@ function resetFilters() {
   filters.type = ''
   filters.status = ''
   page.value = 1
+}
+
+async function closeAction(item) {
+  try {
+    await ElMessageBox.confirm(
+      `确定关闭「${item.title}」吗？关闭后不再接受认领申请，待审核的认领申请会被自动拒绝。`,
+      '关闭信息',
+      {
+        type: 'warning',
+        confirmButtonText: '确定关闭',
+        cancelButtonText: '取消'
+      }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await closeItem(item.id)
+    ElMessage.success('信息已关闭')
+    item.status = 2
+  } catch (e) {
+    // 错误提示已由拦截器统一处理
+  }
 }
 
 async function remove(item) {
@@ -141,10 +164,11 @@ onMounted(load)
         <el-table-column label="发布时间" width="150">
           <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="router.push(`/items/${row.id}`)">查看</el-button>
             <el-button link type="primary" size="small" @click="router.push(`/publish/${row.id}`)">编辑</el-button>
+            <el-button v-if="row.status === 0" link type="warning" size="small" @click="closeAction(row)">关闭</el-button>
             <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
