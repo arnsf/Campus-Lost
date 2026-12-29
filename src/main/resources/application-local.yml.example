@@ -16,9 +16,9 @@
 spring:
   datasource:
     # 按本机实际情况修改；密码请填自己的，不要提交到 git
-    url: jdbc:mysql://localhost:3306/campus_lost?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: 在这里填你的 MySQL 密码
+    url: 数据库连接字符串
+    username: 数据库用户名
+    password: 数据库密码
 
 jwt:
   # 本地固定密钥（便于重启后 token 仍有效），生产环境请改用环境变量 JWT_SECRET
