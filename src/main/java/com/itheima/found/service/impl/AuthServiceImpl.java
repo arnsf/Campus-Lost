@@ -23,6 +23,12 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 
+/**
+ * 认证业务实现：登录、注册与当前用户信息。
+ * <p>
+ * 普通用户与管理员分表存储，统一经 PrincipalService 抽象成同一种身份，
+ * 登录时自动识别，前端无需区分登录入口。
+ */
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -32,6 +38,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final JwtUtil jwtUtil;
 
+    /** 密码加密器：只存 BCrypt 哈希，登录时比对哈希 */
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Override
@@ -53,6 +60,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LoginVO register(RegisterDTO dto) {
+        // 先按登录名查重（普通用户与管理员共用同一命名空间）
         String username = dto.getUsername().trim();
         if (principalService.findByUsername(username).isPresent()) {
             throw new BusinessException(ErrorCode.USERNAME_EXISTS, "该用户名已被注册");
@@ -60,6 +68,7 @@ public class AuthServiceImpl implements AuthService {
         SysUser user = new SysUser();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        // 昵称未填时默认与登录名一致
         user.setNickname(StringUtils.hasText(dto.getNickname()) ? dto.getNickname().trim() : username);
         user.setStatus(1);
         user.setCreatedAt(LocalDateTime.now());
@@ -69,6 +78,7 @@ public class AuthServiceImpl implements AuthService {
             // 数据库唯一约束兜底：并发注册同名
             throw new BusinessException(ErrorCode.USERNAME_EXISTS, "该用户名已被注册");
         }
+        // 注册成功后重新解析身份并直接签发令牌，前端可立即进入登录态
         Principal principal = principalService.findById(user.getId()).orElseThrow(
                 () -> new BusinessException(500, "注册失败，请稍后重试"));
         String token = jwtUtil.generateToken(principal.getId(), principal.getUsername(), principal.getRole());
@@ -77,6 +87,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public UserVO me() {
+        // 身份由 JwtInterceptor 解析并写入 UserContext，这里直接取用
         Long userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException(401, "未登录或令牌已失效");

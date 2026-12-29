@@ -11,6 +11,12 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 发布 / 修改失物招领信息入参。
+ * <p>
+ * 图片通过先调上传接口拿到相对路径，再以列表形式传入；修改时
+ * imageUrls 为 null 表示不改图片、空列表表示清空、非空表示整体替换。
+ */
 @Schema(description = "发布 / 修改失物招领信息入参")
 @Data
 public class ItemDTO {

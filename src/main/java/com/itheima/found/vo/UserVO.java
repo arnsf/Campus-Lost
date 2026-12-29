@@ -5,6 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * 用户信息视图：对外输出的用户字段，刻意不含密码。
+ */
 @Schema(description = "用户信息（不含密码）")
 @Data
 @NoArgsConstructor

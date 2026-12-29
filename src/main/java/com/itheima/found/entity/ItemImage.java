@@ -8,12 +8,16 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 图片表实体：item_image
+ * 图片表实体：item_image。
+ * <p>
+ * 一件物品可有多张图片，url 只存 /upload/ 开头的相对路径，
+ * sort 用于控制展示顺序（0 为第一张，即列表封面图）。
  */
 @Data
 @TableName("item_image")
 public class ItemImage {
 
+    /** 主键 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
@@ -26,5 +30,6 @@ public class ItemImage {
     /** 展示顺序 */
     private Integer sort;
 
+    /** 创建时间 */
     private LocalDateTime createdAt;
 }

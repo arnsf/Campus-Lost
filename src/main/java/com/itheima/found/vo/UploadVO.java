@@ -5,6 +5,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * 图片上传结果：同时返回完整访问地址与相对路径。
+ * <p>
+ * url 供前端直接展示，path 用于落库，避免把域名写死进数据库。
+ */
 @Schema(description = "图片上传结果")
 @Data
 @NoArgsConstructor

@@ -15,6 +15,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * 身份查询实现：把 sys_user 与 sys_admin 两张表统一映射为 Principal。
+ * <p>
+ * 查询时先找普通用户、再找管理员；两张表 id 空间不重叠，因此按 id 查找同样安全。
+ */
 @Service
 @RequiredArgsConstructor
 public class PrincipalServiceImpl implements PrincipalService {
@@ -22,6 +27,7 @@ public class PrincipalServiceImpl implements PrincipalService {
     private final SysUserMapper sysUserMapper;
     private final SysAdminMapper sysAdminMapper;
 
+    /** 按登录名查找身份：先普通用户、后管理员 */
     @Override
     public Optional<Principal> findByUsername(String username) {
         if (username == null || username.isBlank()) {
@@ -37,6 +43,7 @@ public class PrincipalServiceImpl implements PrincipalService {
         return admin == null ? Optional.empty() : Optional.of(toPrincipal(admin));
     }
 
+    /** 按 id 查找身份：id 不重叠，无需区分表 */
     @Override
     public Optional<Principal> findById(Long id) {
         if (id == null) {
@@ -50,6 +57,7 @@ public class PrincipalServiceImpl implements PrincipalService {
         return admin == null ? Optional.empty() : Optional.of(toPrincipal(admin));
     }
 
+    /** 批量解析展示名：一次查询涉及的所有用户，返回 id → 昵称 的映射 */
     @Override
     public Map<Long, String> resolveDisplayNames(Collection<Long> ids) {
         Map<Long, String> result = new HashMap<>();
@@ -64,21 +72,25 @@ public class PrincipalServiceImpl implements PrincipalService {
         return result;
     }
 
+    /** 单个用户的展示名，查不到时返回 null */
     @Override
     public String displayName(Long id) {
         return findById(id).map(Principal::displayName).orElse(null);
     }
 
+    /** 普通用户实体转身份模型，角色固定为 USER */
     private Principal toPrincipal(SysUser user) {
         return new Principal(user.getId(), user.getUsername(), user.getPassword(),
                 user.getNickname(), user.getAvatar(), user.getStatus(), Principal.ROLE_USER);
     }
 
+    /** 管理员实体转身份模型，角色固定为 ADMIN */
     private Principal toPrincipal(SysAdmin admin) {
         return new Principal(admin.getId(), admin.getUsername(), admin.getPassword(),
                 admin.getNickname(), null, admin.getStatus(), Principal.ROLE_ADMIN);
     }
 
+    /** 展示名优先取昵称，昵称为空时回退为登录名 */
     private String displayName(String nickname, String username) {
         return nickname != null && !nickname.isBlank() ? nickname : username;
     }

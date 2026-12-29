@@ -5,6 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * 统计概览视图：各类计数与成功率、归还率，供管理端图表展示。
+ */
 @Schema(description = "统计概览视图（供前端 ECharts 使用）")
 @Data
 @NoArgsConstructor

@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 失物 / 招领信息列表项：物品主体字段 + 分类名、发布者昵称、封面图。
+ */
 @Schema(description = "失物/招领信息列表项")
 @Data
 public class ItemVO {

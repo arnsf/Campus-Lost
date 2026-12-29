@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 统计接口：面向管理端的数据概览，供前端图表展示。
+ */
 @Tag(name = "数据统计", description = "统计概览（管理员）")
 @RestController
 @RequestMapping("/api/stats")

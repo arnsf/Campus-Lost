@@ -14,6 +14,11 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * 分类业务实现：分类查询与管理员维护。
+ * <p>
+ * 名称唯一性由 checkNameUnique 保证；删除前校验分类下是否仍有未删除的物品信息。
+ */
 @Service
 @RequiredArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
@@ -21,6 +26,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final CategoryMapper categoryMapper;
     private final LostItemMapper lostItemMapper;
 
+    /** 启用中的分类：status=1，按 sort、id 升序 */
     @Override
     public List<Category> listEnabled() {
         return categoryMapper.selectList(new LambdaQueryWrapper<Category>()
@@ -29,6 +35,7 @@ public class CategoryServiceImpl implements CategoryService {
                 .orderByAsc(Category::getId));
     }
 
+    /** 全部分类（含停用），供管理端使用 */
     @Override
     public List<Category> listAll() {
         requireAdmin();
@@ -37,6 +44,7 @@ public class CategoryServiceImpl implements CategoryService {
                 .orderByAsc(Category::getId));
     }
 
+    /** 新增分类：sort、status 未传时分别取默认值 0 / 1 */
     @Override
     public Category create(CategoryDTO dto) {
         requireAdmin();
@@ -50,6 +58,7 @@ public class CategoryServiceImpl implements CategoryService {
         return category;
     }
 
+    /** 修改分类：仅更新非空字段，名称需与其它分类不重复 */
     @Override
     public Category update(Long id, CategoryDTO dto) {
         requireAdmin();
@@ -70,6 +79,7 @@ public class CategoryServiceImpl implements CategoryService {
         return category;
     }
 
+    /** 删除分类：分类下仍被未删除的物品信息引用时拒绝删除 */
     @Override
     public void delete(Long id) {
         requireAdmin();
@@ -85,12 +95,16 @@ public class CategoryServiceImpl implements CategoryService {
         categoryMapper.deleteById(id);
     }
 
+    /** 校验当前登录身份是否为管理员 */
     private void requireAdmin() {
         if (!UserContext.isAdmin()) {
             throw new BusinessException(403, "无权限操作");
         }
     }
 
+    /**
+     * 校验分类名称唯一；excludeId 用于修改场景排除自身。
+     */
     private void checkNameUnique(String name, Long excludeId) {
         LambdaQueryWrapper<Category> wrapper = new LambdaQueryWrapper<Category>()
                 .eq(Category::getName, name);

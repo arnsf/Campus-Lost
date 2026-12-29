@@ -6,6 +6,9 @@ import lombok.EqualsAndHashCode;
 
 import java.util.List;
 
+/**
+ * 信息详情视图：在列表项基础上追加图片列表与留言列表，供详情页一次性返回。
+ */
 @Schema(description = "失物/招领信息详情：信息 + 图片 + 留言")
 @Data
 @EqualsAndHashCode(callSuper = true)

@@ -19,6 +19,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 归还记录接口：发布者 / 管理员确认归还、按物品查询归还记录与管理端分页流水。
+ * <p>
+ * 确认归还支持两种路径：基于已通过的认领申请（认领人即归还人），
+ * 或不传认领申请视为发布者自行找回。
+ */
 @Tag(name = "归还记录", description = "物品确认归还、归还记录查询与管理员归还流水")
 @RestController
 @RequiredArgsConstructor

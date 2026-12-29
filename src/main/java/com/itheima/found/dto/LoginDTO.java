@@ -4,6 +4,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+/**
+ * 登录入参：用户名 + 明文密码（后端使用 BCrypt 校验，不存储明文）。
+ */
 @Schema(description = "登录入参")
 @Data
 public class LoginDTO {

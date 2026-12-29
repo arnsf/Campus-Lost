@@ -7,6 +7,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 审核认领申请入参：审核结果（通过 / 拒绝）与拒绝原因。
+ */
 @Schema(description = "审核认领申请入参")
 @Data
 public class AuditDTO {

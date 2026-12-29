@@ -8,12 +8,16 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 认领申请表实体：claim
+ * 认领申请表实体：claim。
+ * <p>
+ * 一条记录代表某个用户对某件物品的一次认领申请，被拒绝后可补充理由重新申请，
+ * 因此 (item_id, claim_user_id) 在库中唯一。
  */
 @Data
 @TableName("claim")
 public class Claim {
 
+    /** 主键 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
@@ -32,10 +36,12 @@ public class Claim {
     /** 审核人（发布者或管理员） */
     private Long auditUserId;
 
+    /** 审核时间 */
     private LocalDateTime auditTime;
 
     /** 拒绝原因 */
     private String rejectReason;
 
+    /** 申请时间（重新申请时刷新为最新提交时间） */
     private LocalDateTime createdAt;
 }

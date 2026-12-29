@@ -3,6 +3,9 @@ package com.itheima.found.service;
 import com.itheima.found.model.Principal;
 import com.itheima.found.vo.UserVO;
 
+/**
+ * 用户信息业务：按 id 取用户视图，以及身份模型到视图对象的转换。
+ */
 public interface UserService {
 
     /**

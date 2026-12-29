@@ -6,6 +6,10 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 确认归还入参：claimId 有值表示基于已通过的认领申请归还，
+ * 为空表示发布者自行找回；归还时间、方式、备注均为选填。
+ */
 @Schema(description = "确认归还入参")
 @Data
 public class ReturnDTO {

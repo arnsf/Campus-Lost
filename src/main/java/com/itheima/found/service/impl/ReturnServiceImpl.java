@@ -29,13 +29,23 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 归还业务实现：确认归还并生成归还记录。
+ * <p>
+ * 支持两种来源：基于已通过的认领申请归还，或发布者自行找回；
+ * 物品状态最终统一转为「已归还」，并冗余记录当时的物品与发布者信息。
+ */
 @Service
 @RequiredArgsConstructor
 public class ReturnServiceImpl implements ReturnService {
 
+    /** 物品状态：待认领 */
     private static final int STATUS_PENDING = 0;
+    /** 物品状态：已认领 */
     private static final int STATUS_CLAIMED = 1;
+    /** 物品状态：已关闭 */
     private static final int STATUS_CLOSED = 2;
+    /** 物品状态：已归还 */
     private static final int STATUS_RETURNED = 3;
 
     private final ItemReturnMapper itemReturnMapper;
@@ -43,6 +53,7 @@ public class ReturnServiceImpl implements ReturnService {
     private final ClaimMapper claimMapper;
     private final PrincipalService principalService;
 
+    /** 确认归还：仅发布者或管理员可操作，写入归还记录并把物品置为已归还 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ItemReturnVO confirmReturn(Long itemId, ReturnDTO dto) {
@@ -113,6 +124,7 @@ public class ReturnServiceImpl implements ReturnService {
                 principalService.displayName(confirmerId));
     }
 
+    /** 查询某物品的归还记录，无记录时返回 null */
     @Override
     public ItemReturnVO getByItem(Long itemId) {
         ItemReturn rec = itemReturnMapper.selectOne(new LambdaQueryWrapper<ItemReturn>()
@@ -125,6 +137,7 @@ public class ReturnServiceImpl implements ReturnService {
                 principalService.displayName(rec.getConfirmerUserId()));
     }
 
+    /** 管理员：归还记录分页，keyword 按物品标题模糊匹配 */
     @Override
     public PageVO<ItemReturnVO> page(long page, long size, String keyword) {
         if (!UserContext.isAdmin()) {
@@ -145,6 +158,7 @@ public class ReturnServiceImpl implements ReturnService {
 
     // ---------------- 内部辅助 ----------------
 
+    /** 取当前登录用户 id，未登录抛出 401 */
     private Long requireLogin() {
         Long userId = UserContext.getUserId();
         if (userId == null) {
@@ -153,6 +167,7 @@ public class ReturnServiceImpl implements ReturnService {
         return userId;
     }
 
+    /** 单条组装 VO：把记录字段与三方昵称（发布者、领取人、确认人）拼装返回 */
     private ItemReturnVO buildVO(ItemReturn r, String publisherName, String returnerName, String confirmerName) {
         ItemReturnVO vo = new ItemReturnVO();
         vo.setId(r.getId());
@@ -173,6 +188,7 @@ public class ReturnServiceImpl implements ReturnService {
         return vo;
     }
 
+    /** 批量组装 VO：一次性收集涉及的用户 id 再查昵称，避免逐条查询 */
     private List<ItemReturnVO> batchToVOs(List<ItemReturn> records) {
         if (records == null || records.isEmpty()) {
             return Collections.emptyList();

@@ -8,15 +8,16 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 归还记录表实体：item_return
+ * 归还记录表实体：item_return。
  * <p>
- * 记录物品确认归还/找回的完整信息，便于管理员追溯与纠纷调解。
+ * 记录物品确认归还 / 找回的完整信息，便于管理员追溯与纠纷调解。
  * 冗余 item_title / publisher_user_id，即使物品被逻辑删除也能还原当时信息。
  */
 @Data
 @TableName("item_return")
 public class ItemReturn {
 
+    /** 主键 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
@@ -50,5 +51,6 @@ public class ItemReturn {
     /** 备注 / 凭证描述（可选） */
     private String remark;
 
+    /** 记录创建时间（与确认入库时间一致） */
     private LocalDateTime createdAt;
 }

@@ -3,6 +3,10 @@ package com.itheima.found.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+/**
+ * 失物 / 招领信息分页搜索入参：类型、关键词、分类、状态组合过滤，
+ * 页码与每页条数不传时取默认值（1 / 10），每页最多 100 条。
+ */
 @Schema(description = "失物/招领信息分页搜索入参")
 @Data
 public class ItemQueryDTO {

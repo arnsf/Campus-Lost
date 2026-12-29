@@ -6,6 +6,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itheima.found.entity.LostItem;
 import org.apache.ibatis.annotations.Param;
 
+/**
+ * 失物 / 招领信息表 Mapper（lost_item）。
+ * <p>
+ * 通用 CRUD 由 BaseMapper 提供（含逻辑删除过滤），管理员追溯查询走自定义 SQL。
+ */
 public interface LostItemMapper extends BaseMapper<LostItem> {
 
     /**

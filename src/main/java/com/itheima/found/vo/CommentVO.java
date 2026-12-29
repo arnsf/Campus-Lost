@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 留言视图：留言内容与留言人昵称，并用 isPublisher 标记发布者身份。
+ */
 @Schema(description = "留言视图")
 @Data
 public class CommentVO {

@@ -59,11 +59,13 @@ public class JwtInterceptor implements HandlerInterceptor {
         }
     }
 
+    /** 请求结束后清理线程绑定的登录信息，避免线程复用导致身份串号 */
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
         UserContext.clear();
     }
 
+    /** 解析令牌并把身份写入当前线程的 UserContext */
     private void login(String token) {
         Claims claims = jwtUtil.parseToken(token);
         Long userId = Long.valueOf(claims.getSubject());
@@ -84,6 +86,7 @@ public class JwtInterceptor implements HandlerInterceptor {
         return true;
     }
 
+    /** 直接写出 401 响应体，保持与统一响应结构一致 */
     private void writeUnauthorized(HttpServletResponse response) throws Exception {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");

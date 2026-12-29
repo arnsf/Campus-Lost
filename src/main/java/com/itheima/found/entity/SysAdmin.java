@@ -9,11 +9,11 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 管理员表实体：sys_admin
+ * 管理员表实体：sys_admin。
  * <p>
- * 由普通用户表 sys_user 拆分而来，管理员 id 从 100001 起（高位段），
+ * 与普通用户表 sys_user 分开存储，管理员 id 从 100001 起（高位段），
  * 与 sys_user 的 id 空间不重叠，因此业务表里的 user_id / audit_user_id
- * 存数字 id 即可，无需额外区分字段。
+ * 存数字 id 即可，无需额外区分身份类型的字段。
  */
 @Schema(description = "管理员")
 @Data
@@ -36,5 +36,6 @@ public class SysAdmin {
     @Schema(description = "状态：1 正常 / 0 禁用")
     private Integer status;
 
+    /** 创建时间 */
     private LocalDateTime createdAt;
 }

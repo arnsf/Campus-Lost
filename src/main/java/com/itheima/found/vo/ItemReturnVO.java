@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 归还记录视图：记录字段 + 发布者、领取人、确认人三方昵称。
+ */
 @Schema(description = "归还记录视图")
 @Data
 public class ItemReturnVO {

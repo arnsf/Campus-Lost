@@ -19,15 +19,19 @@ public class Principal {
     public static final String ROLE_USER = "user";
     public static final String ROLE_ADMIN = "admin";
 
+    /** 身份 id（两张表内均唯一） */
     private Long id;
 
+    /** 登录名 */
     private String username;
 
     /** BCrypt 哈希，仅用于登录比对，不对外输出 */
     private String password;
 
+    /** 昵称 */
     private String nickname;
 
+    /** 头像路径，管理员无头像 */
     private String avatar;
 
     /** 1 正常 / 0 禁用 */
@@ -36,6 +40,7 @@ public class Principal {
     /** user / admin */
     private String role;
 
+    /** 是否管理员 */
     public boolean isAdmin() {
         return ROLE_ADMIN.equals(role);
     }

@@ -18,6 +18,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 认证接口：注册、登录与获取当前登录用户信息。
+ * <p>
+ * 登录 / 注册为公开接口（标注 {@link PublicApi}），其余接口需在请求头携带
+ * Authorization: Bearer &lt;token&gt;。
+ */
 @Tag(name = "认证", description = "用户注册、登录与当前用户信息")
 @RestController
 @RequestMapping("/api/auth")

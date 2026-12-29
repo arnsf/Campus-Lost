@@ -16,6 +16,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 留言接口：在物品详情下发表留言 / 回复，以及删除留言。
+ * <p>
+ * 留言按「物品 + 父留言ID」组织，发布者回复走同一个发表接口，
+ * 由返回的 isPublisher 标识前端展示「发布者」标签。
+ */
 @Tag(name = "留言/评论", description = "发表留言、发布者回复与删除留言")
 @RestController
 @RequiredArgsConstructor

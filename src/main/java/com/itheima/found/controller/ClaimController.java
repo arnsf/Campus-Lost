@@ -21,6 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * 认领申请接口：提交申请、发布者 / 管理员审核、我的申请、物品申请列表与管理端分页流水。
+ * <p>
+ * 未使用类级 @RequestMapping，方法级路径即完整路径，便于把认领相关接口
+ * 挂到 /api/items/{itemId} 与 /api/claims 两类资源路径下。
+ */
 @Tag(name = "认领申请与审核", description = "认领申请的提交、审核、我的申请与物品申请列表")
 @RestController
 @RequiredArgsConstructor

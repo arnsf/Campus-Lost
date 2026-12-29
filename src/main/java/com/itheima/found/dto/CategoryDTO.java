@@ -7,6 +7,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 新增 / 修改分类入参：新增时 sort、status 可省略（取默认值），
+ * 修改时传 null 的字段保持原值不变。
+ */
 @Schema(description = "新增 / 修改分类入参")
 @Data
 public class CategoryDTO {

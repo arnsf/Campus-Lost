@@ -31,18 +31,23 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
+    /** 密钥配置项：可从配置文件或环境变量 JWT_SECRET 注入，为空则使用临时随机密钥 */
     @Value("${jwt.secret:}")
     private String secret;
 
+    /** 令牌有效期（毫秒），默认 24 小时 */
     @Value("${jwt.expire:86400000}")
     private long expire;
 
+    /** 实际参与签名的密钥 */
     @Getter
     private SecretKey secretKey;
 
+    /** 是否使用启动时生成的临时密钥（true 时重启后旧令牌全部失效） */
     @Getter
     private boolean temporarySecret;
 
+    /** 初始化签名密钥：配置了强密钥则直接使用，否则降级为临时密钥或 SHA-256 派生 */
     @PostConstruct
     void init() {
         if (!StringUtils.hasText(secret)) {
@@ -89,6 +94,7 @@ public class JwtUtil {
                 .getBody();
     }
 
+    /** 计算 SHA-256 摘要，用于把短密钥派生为满足 HS256 长度要求的密钥 */
     private byte[] sha256(byte[] bytes) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(bytes);

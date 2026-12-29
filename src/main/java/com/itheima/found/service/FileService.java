@@ -3,6 +3,9 @@ package com.itheima.found.service;
 import com.itheima.found.vo.UploadVO;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * 文件业务：图片上传与按访问路径删除。
+ */
 public interface FileService {
 
     /**

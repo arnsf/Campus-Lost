@@ -22,6 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * 分类接口：公开的分类查询，以及管理员的新增 / 修改 / 删除。
+ * <p>
+ * 管理员操作在 Service 层校验角色，非管理员调用会返回 403。
+ */
 @Tag(name = "分类管理", description = "物品分类查询（公开）与管理员增删改")
 @RestController
 @RequestMapping("/api/categories")

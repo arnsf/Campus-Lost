@@ -15,8 +15,8 @@ import java.util.List;
 /**
  * 接口文档配置（Knife4j / springdoc）。
  * <p>
- * 前后端分离要点：文档中填写的服务器地址由配置项 app.base-url 决定，
- * 留空则不在文档里写死服务器地址，前端同学点「调试」时使用当前访问地址即可。
+ * 文档中的服务器地址由配置项 app.base-url 决定：配置了就在文档里写死该地址，
+ * 留空则不写服务器地址，在文档页面点「调试」时使用当前访问地址即可。
  */
 @Configuration
 public class OpenApiConfig {
@@ -25,6 +25,7 @@ public class OpenApiConfig {
     @Value("${app.base-url:}")
     private String baseUrl;
 
+    /** 构建接口文档元信息（标题、说明、版本、联系人）与 JWT 鉴权方案 */
     @Bean
     public OpenAPI campusLostOpenAPI() {
         OpenAPI openAPI = new OpenAPI()

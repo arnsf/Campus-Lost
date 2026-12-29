@@ -25,6 +25,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 失物 / 招领信息接口：发布、搜索分页、详情、修改、关闭与逻辑删除。
+ * <p>
+ * 搜索分页与详情为公开接口，其余需登录；修改 / 关闭 / 删除仅发布者本人或管理员可操作。
+ */
 @Tag(name = "失物/招领信息", description = "失物/招领信息的发布、修改、删除、关闭、搜索分页与详情")
 @RestController
 @RequestMapping("/api/items")

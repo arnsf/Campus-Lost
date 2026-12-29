@@ -31,6 +31,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 认领业务实现：申请提交、审核流转与列表查询。
+ * <p>
+ * 审核通过是物品进入「已认领」的唯一入口，同时把该物品其余待审核申请自动拒绝；
+ * 被拒绝的申请人可补充理由再次提交（复用同一条记录）。
+ */
 @Service
 @RequiredArgsConstructor
 public class ClaimServiceImpl implements ClaimService {
@@ -39,6 +45,7 @@ public class ClaimServiceImpl implements ClaimService {
     private final LostItemMapper lostItemMapper;
     private final PrincipalService principalService;
 
+    /** 提交申请：不可认领自己发布的物品，物品需处于待认领状态 */
     @Override
     public ClaimVO submit(Long itemId, ClaimDTO dto) {
         Long userId = requireLogin();
@@ -94,6 +101,7 @@ public class ClaimServiceImpl implements ClaimService {
         return buildVO(claim, item.getTitle(), displayName(userId), null);
     }
 
+    /** 审核申请：通过则物品转已认领并批量拒绝其余申请，拒绝则物品保持待认领 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ClaimVO audit(Long claimId, AuditDTO dto) {
@@ -151,6 +159,7 @@ public class ClaimServiceImpl implements ClaimService {
                 displayName(auditorId));
     }
 
+    /** 某物品的申请列表：仅发布者或管理员可查看 */
     @Override
     public List<ClaimVO> listByItem(Long itemId) {
         Long userId = requireLogin();
@@ -168,6 +177,7 @@ public class ClaimServiceImpl implements ClaimService {
         return toVOs(claims);
     }
 
+    /** 我的认领申请：按提交时间倒序，方便查看最新进度 */
     @Override
     public List<ClaimVO> listMine() {
         Long userId = requireLogin();
@@ -178,6 +188,7 @@ public class ClaimServiceImpl implements ClaimService {
         return toVOs(claims);
     }
 
+    /** 管理员分页：按状态筛选，关键词同时匹配物品标题与申请理由 */
     @Override
     public PageVO<ClaimVO> adminPage(long page, long size, Integer status, String keyword) {
         if (!UserContext.isAdmin()) {
@@ -211,6 +222,7 @@ public class ClaimServiceImpl implements ClaimService {
 
     // ---------------- 内部辅助 ----------------
 
+    /** 取当前登录用户 id，未登录抛出 401 */
     private Long requireLogin() {
         Long userId = UserContext.getUserId();
         if (userId == null) {
@@ -219,10 +231,12 @@ public class ClaimServiceImpl implements ClaimService {
         return userId;
     }
 
+    /** 查询用户展示名，用户不存在时返回 null */
     private String displayName(Long userId) {
         return userId == null ? null : principalService.displayName(userId);
     }
 
+    /** 单条组装 VO：申请字段 + 物品标题 + 申请人与审核人昵称 */
     private ClaimVO buildVO(Claim c, String itemTitle, String claimUserName, String auditUserName) {
         ClaimVO vo = new ClaimVO();
         vo.setId(c.getId());
@@ -240,6 +254,7 @@ public class ClaimServiceImpl implements ClaimService {
         return vo;
     }
 
+    /** 批量组装 VO：物品标题与用户昵称一次性批量查询 */
     private List<ClaimVO> toVOs(List<Claim> claims) {
         if (claims == null || claims.isEmpty()) {
             return Collections.emptyList();

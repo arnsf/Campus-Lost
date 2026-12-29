@@ -4,6 +4,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+/**
+ * 登录 / 注册成功后的响应：JWT 令牌 + 用户信息。
+ */
 @Schema(description = "登录响应：JWT 令牌 + 用户信息")
 @Data
 @AllArgsConstructor

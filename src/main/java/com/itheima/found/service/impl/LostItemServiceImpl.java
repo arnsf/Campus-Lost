@@ -41,6 +41,13 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 失物 / 招领信息业务实现：发布、修改、关闭、删除、搜索与管理端分页。
+ * <p>
+ * 物品状态在「待认领 → 已认领 → 已归还」之间流转，关闭为旁支终态；
+ * 列表与详情统一通过 toVO / 批量组装的方式补齐分类名、图片、用户昵称，
+ * 避免逐条查询导致的 N+1 问题。
+ */
 @Service
 @RequiredArgsConstructor
 public class LostItemServiceImpl implements LostItemService {
@@ -62,6 +69,7 @@ public class LostItemServiceImpl implements LostItemService {
     private final PrincipalService principalService;
     private final FileService fileService;
 
+    /** 发布信息：校验分类后落库，并批量保存图片 */
     @Override
     public ItemVO create(ItemDTO dto) {
         Long userId = requireLogin();
@@ -80,6 +88,7 @@ public class LostItemServiceImpl implements LostItemService {
         return toVO(item);
     }
 
+    /** 修改信息：仅发布者或管理员可操作，图片按传入语义整体替换 */
     @Override
     public ItemVO update(Long id, ItemDTO dto) {
         LostItem item = getExisting(id);
@@ -93,6 +102,7 @@ public class LostItemServiceImpl implements LostItemService {
         return toVO(item);
     }
 
+    /** 关闭信息：仅待认领状态可关闭，并同步拒绝该物品下待审核的申请 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ItemVO close(Long id) {
@@ -122,6 +132,7 @@ public class LostItemServiceImpl implements LostItemService {
         return toVO(item);
     }
 
+    /** 删除信息：逻辑删除物品，并清理图片记录与本地文件 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
@@ -136,6 +147,7 @@ public class LostItemServiceImpl implements LostItemService {
         images.forEach(img -> fileService.deleteByUrl(img.getUrl()));
     }
 
+    /** 公开分页搜索：按类型、关键词、分类、状态组合过滤，默认按发布时间倒序 */
     @Override
     public PageVO<ItemVO> page(ItemQueryDTO query) {
         long pageNo = (query.getPage() == null || query.getPage() < 1) ? 1L : query.getPage();
@@ -183,6 +195,7 @@ public class LostItemServiceImpl implements LostItemService {
         return new PageVO<>(records, page.getTotal(), page.getCurrent(), page.getSize());
     }
 
+    /** 管理员分页：可查询已删除数据，用于追溯与审计 */
     @Override
     public PageVO<ItemVO> adminPage(Integer type, Integer status, Integer deleted, String keyword, long page, long size) {
         if (!UserContext.isAdmin()) {
@@ -216,6 +229,7 @@ public class LostItemServiceImpl implements LostItemService {
         return new PageVO<>(records, p.getTotal(), p.getCurrent(), p.getSize());
     }
 
+    /** 信息详情：物品主体 + 图片列表 + 留言列表，已删除的数据仅管理员可见 */
     @Override
     public ItemDetailVO detail(Long id) {
         LostItem item = getExisting(id);
@@ -269,6 +283,7 @@ public class LostItemServiceImpl implements LostItemService {
         return paths;
     }
 
+    /** 归一化单条图片地址：完整 URL 截取 /upload/ 之后的部分，其余形式丢弃 */
     private String normalizeImagePath(String raw) {
         if (raw == null || raw.isBlank()) {
             throw new BusinessException(400, "图片路径不合法");
@@ -315,6 +330,7 @@ public class LostItemServiceImpl implements LostItemService {
         return images.isEmpty() ? null : images.get(0).getUrl();
     }
 
+    /** 为物品新增图片记录，sort 按传入顺序递增 */
     private void saveImages(Long itemId, List<String> imageUrls) {
         if (imageUrls == null || imageUrls.isEmpty()) {
             return;
@@ -346,6 +362,7 @@ public class LostItemServiceImpl implements LostItemService {
         saveImages(itemId, imageUrls);
     }
 
+    /** 用入参填充物品的可编辑字段 */
     private void fillFields(LostItem item, ItemDTO dto) {
         item.setType(dto.getType());
         item.setTitle(dto.getTitle().trim());
@@ -356,6 +373,7 @@ public class LostItemServiceImpl implements LostItemService {
         item.setContact(dto.getContact());
     }
 
+    /** 取当前登录用户 id，未登录直接抛出 401 */
     private Long requireLogin() {
         Long userId = UserContext.getUserId();
         if (userId == null) {
@@ -364,6 +382,7 @@ public class LostItemServiceImpl implements LostItemService {
         return userId;
     }
 
+    /** 查询未删除的物品，不存在时抛出 404 */
     private LostItem getExisting(Long id) {
         LostItem item = lostItemMapper.selectById(id);
         if (item == null) {
@@ -372,6 +391,7 @@ public class LostItemServiceImpl implements LostItemService {
         return item;
     }
 
+    /** 校验操作人是否为发布者本人或管理员 */
     private void checkOwner(LostItem item) {
         Long userId = requireLogin();
         if (!userId.equals(item.getUserId()) && !UserContext.isAdmin()) {
@@ -379,6 +399,7 @@ public class LostItemServiceImpl implements LostItemService {
         }
     }
 
+    /** 校验分类存在且处于启用状态 */
     private void checkCategory(Long categoryId) {
         Category category = categoryMapper.selectById(categoryId);
         if (category == null) {
@@ -386,12 +407,14 @@ public class LostItemServiceImpl implements LostItemService {
         }
     }
 
+    /** 单条转换：实时补齐分类名、发布者昵称与封面图 */
     private ItemVO toVO(LostItem item) {
         Category category = item.getCategoryId() == null ? null : categoryMapper.selectById(item.getCategoryId());
         String publisherName = item.getUserId() == null ? null : principalService.displayName(item.getUserId());
         return toVO(item, category == null ? null : category.getName(), publisherName, firstImageUrl(item.getId()));
     }
 
+    /** 组装 VO：字段拷贝后覆盖分类名、发布者昵称与封面图 */
     private ItemVO toVO(LostItem item, String categoryName, String publisherName, String coverUrl) {
         ItemVO vo = new ItemVO();
         vo.setId(item.getId());

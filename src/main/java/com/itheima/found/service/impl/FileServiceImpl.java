@@ -21,11 +21,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * 文件上传业务实现：把图片按「年/月」目录保存到本地磁盘。
+ * <p>
+ * 上传过程做三重校验：大小、扩展名白名单、文件头特征；
+ * 文件名使用 UUID 重新生成，避免重名与路径穿越。
+ */
 @Slf4j
 @Service
 public class FileServiceImpl implements FileService {
 
+    /** 允许上传的图片扩展名白名单 */
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp", "bmp");
+
+    /** 上传目录的按年/月分层格式，避免单目录文件过多 */
     private static final DateTimeFormatter DATE_DIR = DateTimeFormatter.ofPattern("yyyy/MM");
 
     /**
@@ -38,12 +47,15 @@ public class FileServiceImpl implements FileService {
             "gif", new byte[]{'G', 'I', 'F', '8'}
     );
 
+    /** 上传目录：默认项目根目录下的 upload */
     @Value("${file.upload-dir:./upload}")
     private String uploadDir;
 
+    /** 单文件大小上限：默认 5MB */
     @Value("${file.max-size-bytes:5242880}")
     private long maxSizeBytes;
 
+    /** 上传单张图片：校验通过后落盘并返回可直接访问的 URL */
     @Override
     public UploadVO upload(MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -77,6 +89,7 @@ public class FileServiceImpl implements FileService {
         return new UploadVO(buildAbsoluteUrl(path), path);
     }
 
+    /** 按访问路径删除本地图片文件：仅处理 /upload/ 前缀且限定在上传根目录内 */
     @Override
     public void deleteByUrl(String url) {
         if (url == null || !url.startsWith("/upload/")) {
@@ -109,6 +122,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    /** 从原始文件名中取出小写扩展名，无法解析时返回空串 */
     private String extractExtension(String originalName) {
         if (originalName == null || !originalName.contains(".")) {
             return "";
@@ -146,6 +160,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    /** 判断文件头字节是否以指定的图片特征码开头 */
     private boolean startsWith(byte[] header, byte[] magic) {
         if (header.length < magic.length) {
             return false;

@@ -16,6 +16,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+/**
+ * 留言业务实现：发表留言 / 回复、删除留言。
+ * <p>
+ * 回复只允许挂在同一物品下的留言上，避免跨物品串楼。
+ */
 @Service
 @RequiredArgsConstructor
 public class CommentServiceImpl implements CommentService {
@@ -24,6 +29,7 @@ public class CommentServiceImpl implements CommentService {
     private final LostItemMapper lostItemMapper;
     private final PrincipalService principalService;
 
+    /** 发表留言 / 回复：回复时校验父留言存在且属于同一物品 */
     @Override
     public CommentVO add(Long itemId, CommentDTO dto) {
         Long userId = requireLogin();
@@ -57,6 +63,7 @@ public class CommentServiceImpl implements CommentService {
         return vo;
     }
 
+    /** 删除留言：本人或管理员可删，并连带删除其直接回复 */
     @Override
     public void delete(Long commentId) {
         Long userId = requireLogin();
@@ -72,6 +79,7 @@ public class CommentServiceImpl implements CommentService {
         commentMapper.deleteById(commentId);
     }
 
+    /** 取当前登录用户 id，未登录抛出 401 */
     private Long requireLogin() {
         Long userId = UserContext.getUserId();
         if (userId == null) {

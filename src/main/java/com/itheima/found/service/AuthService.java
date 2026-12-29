@@ -5,6 +5,9 @@ import com.itheima.found.dto.RegisterDTO;
 import com.itheima.found.vo.LoginVO;
 import com.itheima.found.vo.UserVO;
 
+/**
+ * 认证业务：登录、注册与获取当前登录身份。
+ */
 public interface AuthService {
 
     /**

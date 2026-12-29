@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 认领申请视图：申请字段 + 物品标题 + 申请人、审核人昵称，供列表与流水展示。
+ */
 @Schema(description = "认领申请视图")
 @Data
 public class ClaimVO {

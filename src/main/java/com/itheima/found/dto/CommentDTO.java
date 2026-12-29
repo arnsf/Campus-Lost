@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 发表留言 / 回复入参：content 为留言内容，parentId 非空时表示回复某条留言。
+ */
 @Schema(description = "发表留言 / 回复入参")
 @Data
 public class CommentDTO {

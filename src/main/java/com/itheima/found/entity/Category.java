@@ -7,7 +7,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
- * 物品分类表实体：category
+ * 物品分类表实体：category。
+ * <p>
+ * 分类由管理员维护，列表按 sort 升序展示，停用的分类不出现在发布 / 搜索下拉中。
  */
 @Schema(description = "物品分类")
 @Data

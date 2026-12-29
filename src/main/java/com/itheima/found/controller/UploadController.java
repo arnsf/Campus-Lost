@@ -13,6 +13,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * 图片上传接口：物品图片统一走这里上传到本地存储，
+ * 返回完整访问地址（前端预览用）与相对路径（发布信息时落库用）。
+ */
 @Tag(name = "图片上传", description = "物品图片上传（本地存储）")
 @RestController
 @RequiredArgsConstructor

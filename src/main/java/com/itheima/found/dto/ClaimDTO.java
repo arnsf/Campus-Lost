@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 提交认领申请入参：认领理由（用于证明物品归属的特征凭证描述）。
+ */
 @Schema(description = "提交认领申请入参")
 @Data
 public class ClaimDTO {

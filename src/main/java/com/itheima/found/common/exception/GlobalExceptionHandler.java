@@ -17,16 +17,17 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * 全局异常处理：统一返回 {code, message, data}，不向前端暴露内部细节。
+ * 全局异常处理：把各类异常统一转换成 {code, message, data} 结构返回，
+ * 不向前端暴露堆栈、SQL 等内部细节。
  * <p>
- * <b>与前端的约定（请前端同学知悉）：</b>
+ * 响应体与状态码约定：
  * <ul>
  *   <li>业务异常一律通过响应体里的 code 表达（200 成功 / 401 未登录 / 403 无权限 /
  *       404 不存在 / 1xxx 业务错误码），响应体结构恒为 {code, message, data}；</li>
- *   <li>唯一例外是「未携带令牌或令牌失效」，由拦截器直接返回 HTTP 401 + 同样的响应体，
+ *   <li>唯一例外是「未携带令牌或令牌失效」，由 JwtInterceptor 直接返回 HTTP 401 + 同样的响应体，
  *       便于前端在 Axios 响应拦截器里统一跳登录页；</li>
  *   <li>登录接口的「用户名或密码错误」以 HTTP 200 + code=401 返回，
- *       不会被误判为「登录态过期」，前端按 message 弹提示即可。</li>
+ *       避免被前端误判为「登录态过期」而强制跳转，前端按 message 弹提示即可。</li>
  * </ul>
  */
 @Slf4j

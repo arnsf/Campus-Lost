@@ -6,6 +6,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 注册入参：注册普通用户，用户名与密码格式在参数校验阶段即拦截，
+ * 昵称可选，不填时默认使用登录名。
+ */
 @Schema(description = "注册入参")
 @Data
 public class RegisterDTO {
