@@ -66,7 +66,7 @@ function logout() {
       <el-header class="header">
         <span class="title">{{ route.meta.title || '管理后台' }}</span>
         <div class="user">
-          <el-avatar :size="28" class="avatar">{{ initialOf(userStore.displayName) }}</el-avatar>
+          <el-avatar :size="28" :src="userStore.profile?.avatar || undefined" class="avatar">{{ initialOf(userStore.displayName) }}</el-avatar>
           <span class="name">{{ userStore.displayName }}</span>
           <el-button text type="danger" @click="logout">退出登录</el-button>
         </div>

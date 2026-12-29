@@ -8,3 +8,9 @@ export const register = (data) => request.post('/auth/register', data)
 
 //当前登录用户
 export const getMe = () => request.get('/auth/me')
+
+//修改个人资料：nickname / avatar 不传表示不修改
+export const updateProfile = (data) => request.put('/auth/profile', data)
+
+//修改密码：{ oldPassword, newPassword }
+export const changePassword = (data) => request.put('/auth/password', data)

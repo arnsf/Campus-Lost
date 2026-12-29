@@ -47,7 +47,7 @@ function handleCommand(command) {
           <template v-if="userStore.isLogin">
             <el-dropdown trigger="click" @command="handleCommand">
               <span class="user-entry">
-                <el-avatar :size="32" class="user-avatar">{{ initialOf(userStore.displayName) }}</el-avatar>
+                <el-avatar :size="32" :src="userStore.profile?.avatar || undefined" class="user-avatar">{{ initialOf(userStore.displayName) }}</el-avatar>
                 <span class="user-name">{{ userStore.displayName }}</span>
                 <el-icon><ArrowDown /></el-icon>
               </span>
