@@ -63,7 +63,7 @@ public class StartupHint implements ApplicationRunner {
                       请任选一种方式配置后重启：
                         1) 设置环境变量  DB_PASSWORD=你的MySQL密码
                         2) 复制 src/main/resources/application-local.yml.example
-                           为 src/main/resources/application-local.yml 并填写 password
+                           为 src/main/resources/application-local.yml 并填写相关内容
                     """);
         }
     }
