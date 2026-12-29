@@ -10,7 +10,7 @@ const props = defineProps({
 
 const router = useRouter()
 
-// 列表接口返回 coverUrl（首图相对路径 /upload/...），无图时按分类展示占位图标
+//列表接口返回 coverUrl（首图相对路径 /upload/...），无图时按分类展示占位图标
 const CATEGORY_ICONS = {
   1: 'Postcard',
   2: 'Key',
@@ -23,7 +23,7 @@ const CATEGORY_ICONS = {
 const icon = computed(() => CATEGORY_ICONS[props.item.categoryId] || 'Box')
 const categoryText = computed(() => props.item.categoryName || categoryName(props.item.categoryId))
 
-// 封面图加载失败（文件被清理、网络异常等）时回退到分类占位图标
+//封面图加载失败（文件被清理、网络异常等）时回退到分类占位图标
 const coverFailed = ref(false)
 watch(
   () => props.item.coverUrl,

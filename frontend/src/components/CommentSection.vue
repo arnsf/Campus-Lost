@@ -34,7 +34,7 @@ const commentMap = computed(() => {
   return map
 })
 
-// 向上找到所属顶层留言 id（最多两层，带防环保护）
+//向上找到所属顶层留言 id（最多两层，带防环保护）
 function topLevelIdOf(comment) {
   let current = comment
   let guard = 0
@@ -47,7 +47,7 @@ function topLevelIdOf(comment) {
   return current?.id
 }
 
-// 二级及以上的回复统一归到其顶层留言下展示
+//二级及以上的回复统一归到其顶层留言下展示
 const repliesMap = computed(() => {
   const map = {}
   props.comments.forEach((c) => {
@@ -86,7 +86,6 @@ async function submitComment() {
     ElMessage.success('留言已发表')
     emit('refresh')
   } catch (e) {
-    // 错误提示已由拦截器统一处理
   } finally {
     submitting.value = false
   }
@@ -121,13 +120,12 @@ async function submitReply() {
   }
   replySubmitting.value = true
   try {
-    // 回复二级回复时挂到同一顶层留言下，避免出现超出两级的孤儿回复
+    //回复二级回复时挂到同一顶层留言下，避免出现超出两级的孤儿回复
     await addComment(props.itemId, { content: payload, parentId: topLevelIdOf(target) })
     ElMessage.success('回复已发表')
     cancelReply()
     emit('refresh')
   } catch (e) {
-    // 错误提示已由拦截器统一处理
   } finally {
     replySubmitting.value = false
   }
@@ -154,7 +152,6 @@ async function removeComment(comment) {
     }
     emit('refresh')
   } catch (e) {
-    // 错误提示已由拦截器统一处理
   } finally {
     deletingId.value = null
   }
@@ -172,7 +169,6 @@ async function removeComment(comment) {
       <p class="head-tip">登录后可发表留言；发布者可回复，本人或管理员可删除留言</p>
     </div>
 
-    <!-- 发表留言 -->
     <div v-if="userStore.isLogin" class="editor">
       <el-avatar :size="36" class="c-avatar">{{ initialOf(userStore.displayName) }}</el-avatar>
       <div class="editor-main">
@@ -197,7 +193,6 @@ async function removeComment(comment) {
       <el-button type="primary" link @click="goLogin">去登录</el-button>
     </div>
 
-    <!-- 回复编辑器 -->
     <div v-if="replyTarget" class="editor reply-editor">
       <el-avatar :size="36" class="c-avatar">{{ initialOf(userStore.displayName) }}</el-avatar>
       <div class="editor-main">

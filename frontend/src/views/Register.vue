@@ -26,7 +26,7 @@ const validateConfirm = (rule, value, callback) => {
   }
 }
 
-// 规则与后端 RegisterDTO 保持一致
+//规则与后端 RegisterDTO 保持一致
 const rules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },

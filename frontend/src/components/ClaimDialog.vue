@@ -21,7 +21,7 @@ const formRef = ref()
 const submitting = ref(false)
 const form = reactive({ reason: '' })
 
-// 后端 ClaimDTO：reason 必填，最长 2000 字符
+//后端 ClaimDTO：reason 必填，最长 2000 字符
 const rules = {
   reason: [
     { required: true, message: '请填写认领理由，描述物品特征作为凭证', trigger: 'blur' },
@@ -49,7 +49,6 @@ async function submit() {
     visible.value = false
     emit('submitted')
   } catch (e) {
-    // 错误提示已由请求拦截器统一处理
   } finally {
     submitting.value = false
   }

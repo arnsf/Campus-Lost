@@ -11,7 +11,7 @@ const service = axios.create({
 let redirecting = false
 
 function handleUnauthorized(message, config) {
-  // 登录接口返回 401 表示账号密码错误，不按“登录失效”处理
+  //登录接口返回401表示账号密码错误，不按“登录失效”处理
   if ((config?.url || '').includes('/auth/login')) {
     ElMessage.error(message || '用户名或密码错误')
     return
@@ -38,7 +38,7 @@ service.interceptors.request.use((config) => {
   return config
 })
 
-// 后端统一返回结构：{ code, message, data }
+//后端统一返回结构：{ code, message, data }
 service.interceptors.response.use(
   (response) => {
     const res = response.data
