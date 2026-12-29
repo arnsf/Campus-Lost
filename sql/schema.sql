@@ -16,7 +16,7 @@
 --      管理员 id 从 100001 起（高位段），与普通用户 id 空间不重叠，
 --      业务表里的 user_id / audit_user_id 存数字 id 即可，无需额外区分字段。
 --
--- 核心 7 张表：sys_user / sys_admin / category / lost_item / item_image / claim / comment
+-- 核心 8 张表：sys_user / sys_admin / category / lost_item / item_image / claim / comment
 -- ============================================================
 
 -- 1. 建库
