@@ -32,4 +32,18 @@ public interface PrincipalService {
      * 解析单个显示名，查不到返回 null。
      */
     String displayName(Long id);
+
+    /**
+     * 更新身份资料（昵称、头像），传 null 表示该项不修改。
+     *
+     * @return 更新后的身份，id 不存在时返回空
+     */
+    Optional<Principal> updateProfile(Long id, String nickname, String avatar);
+
+    /**
+     * 更新登录密码，入参须为已加密的 BCrypt 哈希。
+     *
+     * @return 是否更新成功（id 不存在时返回 false）
+     */
+    boolean updatePassword(Long id, String password);
 }

@@ -3,6 +3,8 @@ package com.itheima.found.service.impl;
 import com.itheima.found.common.ErrorCode;
 import com.itheima.found.common.exception.BusinessException;
 import com.itheima.found.dto.LoginDTO;
+import com.itheima.found.dto.PasswordUpdateDTO;
+import com.itheima.found.dto.ProfileUpdateDTO;
 import com.itheima.found.dto.RegisterDTO;
 import com.itheima.found.entity.SysUser;
 import com.itheima.found.mapper.SysUserMapper;
@@ -24,7 +26,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 
 /**
- * 认证业务实现：登录、注册与当前用户信息。
+ * 认证业务实现：登录、注册、当前用户信息与个人资料维护。
  * <p>
  * 普通用户与管理员分表存储，统一经 PrincipalService 抽象成同一种身份，
  * 登录时自动识别，前端无需区分登录入口。
@@ -87,15 +89,70 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public UserVO me() {
-        // 身份由 JwtInterceptor 解析并写入 UserContext，这里直接取用
-        Long userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(401, "未登录或令牌已失效");
-        }
+        Long userId = requireLoginId();
         UserVO vo = userService.getVOById(userId);
         if (vo == null) {
             throw new BusinessException(401, "用户不存在或登录已失效");
         }
         return vo;
+    }
+
+    /** 修改资料：只能改自己的昵称与头像，登录名作为登录凭据不允许修改 */
+    @Override
+    public UserVO updateProfile(ProfileUpdateDTO dto) {
+        Long userId = requireLoginId();
+        // 昵称、头像为空表示该项不修改，避免覆盖已有资料
+        String nickname = StringUtils.hasText(dto.getNickname()) ? dto.getNickname().trim() : null;
+        String avatar = StringUtils.hasText(dto.getAvatar()) ? normalizeAvatar(dto.getAvatar()) : null;
+        if (nickname == null && avatar == null) {
+            throw new BusinessException(400, "请至少填写一项要修改的资料");
+        }
+        return principalService.updateProfile(userId, nickname, avatar)
+                .map(userService::toVO)
+                .orElseThrow(() -> new BusinessException(404, "用户不存在"));
+    }
+
+    /** 修改密码：先校验原密码，通过后再写入新密码的 BCrypt 哈希 */
+    @Override
+    public void changePassword(PasswordUpdateDTO dto) {
+        Long userId = requireLoginId();
+        Principal principal = principalService.findById(userId)
+                .orElseThrow(() -> new BusinessException(404, "用户不存在"));
+        if (!passwordEncoder.matches(dto.getOldPassword(), principal.getPassword())) {
+            // 原密码不符时直接拒绝，提示语不暴露内部细节
+            throw new BusinessException(400, "原密码不正确");
+        }
+        if (passwordEncoder.matches(dto.getNewPassword(), principal.getPassword())) {
+            throw new BusinessException(400, "新密码不能与原密码相同");
+        }
+        if (!principalService.updatePassword(userId, passwordEncoder.encode(dto.getNewPassword()))) {
+            throw new BusinessException(500, "密码修改失败，请稍后重试");
+        }
+    }
+
+    /** 取当前登录用户 id，未登录直接抛出 401 */
+    private Long requireLoginId() {
+        // 身份由 JwtInterceptor 解析并写入 UserContext，这里直接取用
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(401, "未登录或令牌已失效");
+        }
+        return userId;
+    }
+
+    /**
+     * 归一化头像路径：前端可能传上传接口返回的完整地址，这里统一截取
+     * /upload/ 开头的相对路径落库，避免把域名写死在数据库里。
+     */
+    private String normalizeAvatar(String raw) {
+        String path = raw.trim();
+        int idx = path.indexOf("/upload/");
+        if (idx >= 0) {
+            path = path.substring(idx);
+        }
+        if (!path.startsWith("/upload/") || path.contains("..") || path.length() > 255) {
+            throw new BusinessException(400, "头像路径不合法");
+        }
+        return path;
     }
 }

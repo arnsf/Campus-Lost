@@ -1,6 +1,7 @@
 package com.itheima.found.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.itheima.found.entity.SysAdmin;
 import com.itheima.found.entity.SysUser;
 import com.itheima.found.mapper.SysAdminMapper;
@@ -16,9 +17,10 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 身份查询实现：把 sys_user 与 sys_admin 两张表统一映射为 Principal。
+ * 身份查询与维护实现：把 sys_user 与 sys_admin 两张表统一映射为 Principal。
  * <p>
  * 查询时先找普通用户、再找管理员；两张表 id 空间不重叠，因此按 id 查找同样安全。
+ * 更新资料 / 密码时同样按 id 先命中普通用户，未命中再落到管理员表。
  */
 @Service
 @RequiredArgsConstructor
@@ -76,6 +78,49 @@ public class PrincipalServiceImpl implements PrincipalService {
     @Override
     public String displayName(Long id) {
         return findById(id).map(Principal::displayName).orElse(null);
+    }
+
+    /** 更新资料：普通用户可改昵称与头像；管理员表无头像字段，只更新昵称 */
+    @Override
+    public Optional<Principal> updateProfile(Long id, String nickname, String avatar) {
+        SysUser user = id == null ? null : sysUserMapper.selectById(id);
+        if (user != null) {
+            // 两项都不修改时无需执行更新，直接回显当前身份
+            if (nickname != null || avatar != null) {
+                sysUserMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                        .eq(SysUser::getId, id)
+                        .set(nickname != null, SysUser::getNickname, nickname)
+                        .set(avatar != null, SysUser::getAvatar, avatar));
+            }
+            return Optional.of(toPrincipal(sysUserMapper.selectById(id)));
+        }
+        SysAdmin admin = id == null ? null : sysAdminMapper.selectById(id);
+        if (admin != null) {
+            if (nickname != null) {
+                sysAdminMapper.update(null, new LambdaUpdateWrapper<SysAdmin>()
+                        .eq(SysAdmin::getId, id)
+                        .set(SysAdmin::getNickname, nickname));
+                return Optional.of(toPrincipal(sysAdminMapper.selectById(id)));
+            }
+            return Optional.of(toPrincipal(admin));
+        }
+        return Optional.empty();
+    }
+
+    /** 更新密码：先按普通用户更新，未命中再按管理员更新 */
+    @Override
+    public boolean updatePassword(Long id, String password) {
+        if (id == null) {
+            return false;
+        }
+        if (sysUserMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, id)
+                .set(SysUser::getPassword, password)) > 0) {
+            return true;
+        }
+        return sysAdminMapper.update(null, new LambdaUpdateWrapper<SysAdmin>()
+                .eq(SysAdmin::getId, id)
+                .set(SysAdmin::getPassword, password)) > 0;
     }
 
     /** 普通用户实体转身份模型，角色固定为 USER */
