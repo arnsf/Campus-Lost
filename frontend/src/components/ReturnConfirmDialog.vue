@@ -23,10 +23,10 @@ const isLost = computed(() => props.itemType === 1)
 const formRef = ref()
 const submitting = ref(false)
 const loadingClaim = ref(false)
-// 该信息已审核通过的认领申请（有则确认归还时自动关联，归还人为认领人）
+//该信息已审核通过的认领申请（有则确认归还时自动关联，归还人为认领人）
 const approvedClaim = ref(null)
 
-// 归还方式候选：寻物启事多为自行找回/他人送还，失物招领多为线下交付；均可自行输入
+//归还方式候选：寻物启事多为自行找回/他人送还，失物招领多为线下交付；均可自行输入
 const methodOptions = computed(() =>
   isLost.value
     ? ['自行找回', '他人送还', '线下交付', '邮寄', '其他']
@@ -39,7 +39,7 @@ const form = reactive({
   remark: ''
 })
 
-// 后端 ReturnDTO：method ≤ 50，remark ≤ 500，returnTime 选填
+//后端 ReturnDTO：method ≤ 50，remark ≤ 500，returnTime 选填
 const rules = {
   method: [{ max: 50, message: '归还方式不能超过 50 个字符', trigger: 'blur' }],
   remark: [{ max: 500, message: '备注不能超过 500 个字符', trigger: 'blur' }]
@@ -93,7 +93,6 @@ async function submit() {
     visible.value = false
     emit('confirmed')
   } catch (e) {
-    // 错误提示已由请求拦截器统一处理
   } finally {
     submitting.value = false
   }

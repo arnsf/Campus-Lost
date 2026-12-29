@@ -1,8 +1,8 @@
 import request from './request'
 
-// 上传图片（需登录）：form-data 字段名 file
-// 后端返回 UploadVO { url: 完整访问地址, path: /upload/yyyy/MM/xxx.ext 相对路径 }
-// 前端统一使用相对路径 path（经 Vite 的 /upload 代理访问），预览与提交都用它
+//上传图片（需登录）：form-data 字段名 file
+//后端返回 UploadVO { url: 完整访问地址, path: /upload/yyyy/MM/xxx.ext 相对路径 }
+//前端统一使用相对路径 path（经 Vite 的 /upload 代理访问），预览与提交都用它
 export const uploadImage = async (file) => {
   const form = new FormData()
   form.append('file', file)

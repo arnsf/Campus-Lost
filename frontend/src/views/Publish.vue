@@ -20,10 +20,10 @@ const loading = ref(false)
 const submitting = ref(false)
 const categories = ref([])
 const sourceStatus = ref(null)
-// el-upload 图片列表：编辑时回填 detail.images，新增时由上传结果填充
+//el-upload 图片列表：编辑时回填 detail.images，新增时由上传结果填充
 const fileList = ref([])
 
-// 与后端 ItemDTO 字段一一对应
+//与后端 ItemDTO 字段一一对应
 const form = reactive({
   type: 2,
   title: '',

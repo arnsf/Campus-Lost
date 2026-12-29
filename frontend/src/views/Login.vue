@@ -20,7 +20,7 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
-// 与 sql/data.sql 内置账号一致
+//与 sql/data.sql 内置账号一致
 const demoAccounts = [
   { label: '管理员 admin', username: 'admin', password: 'admin123' },
   { label: '用户 zhangsan', username: 'zhangsan', password: '123456' },

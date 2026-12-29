@@ -1,4 +1,4 @@
-// 业务字典：与 sql/schema.sql 中的字段取值一一对应，全站统一使用
+//业务字典：与 sql/schema.sql 中的字段取值一一对应，全站统一使用
 export const ITEM_TYPE = {
   1: { label: '寻物启事', color: 'warning', desc: '我丢了东西，希望有人帮忙寻找' },
   2: { label: '失物招领', color: 'success', desc: '我捡到了东西，寻找失主' }
@@ -22,7 +22,7 @@ export const USER_ROLE = {
   admin: { label: '管理员', color: 'danger' }
 }
 
-// 分类名称兜底字典：正常数据优先使用后端返回的 categoryName，仅在缺失时按 id 回退
+//分类名称兜底字典：正常数据优先使用后端返回的 categoryName，仅在缺失时按 id 回退
 export const CATEGORIES = [
   { id: 1, name: '证件' },
   { id: 2, name: '钥匙' },
